@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账单录入 · 账单报销</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="prototype.css">
+    <script>
+      document.documentElement.classList.add(
+        matchMedia("(min-width: 60rem)").matches ? "is-wide" : "is-narrow"
+      );
+    </script>
+  </head>
+  <body data-page="entry">
+    <a class="skip" href="#content">跳到内容</a>
+    <div class="shell">
+      <aside id="site-menu" class="rail" popover="auto">
+        <a class="brand" href="index.html">
+          <span class="brand__seal" aria-hidden="true">账</span>
+          <span>
+            <span class="brand__name">账单报销</span>
+            <span class="brand__sub">报销册</span>
+          </span>
+        </a>
+        <nav aria-label="主导航">
+          <ul>
+            <li data-nav="stats"><a href="index.html">统计</a></li>
+            <li data-nav="bills"><a href="bills.html">我的账单</a></li>
+            <li data-nav="review" hidden><a href="review.html">审核</a></li>
+            <li data-nav="entry"><a href="entry.html" aria-current="page">录入</a></li>
+            <li data-nav="users" hidden><a href="users.html">用户</a></li>
+            <li data-nav="roles" hidden><a href="roles.html">权限</a></li>
+          </ul>
+        </nav>
+      </aside>
+      <div class="workspace">
+        <header class="topbar">
+          <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">菜单</button>
+          <p class="topbar__title">账单报销</p>
+          <div class="who">
+            <div class="account">
+              <button class="account__trigger" type="button" popovertarget="logout-menu" popovertargetaction="toggle" aria-controls="logout-menu" aria-expanded="false">
+                <span class="account__avatar" data-avatar aria-hidden="true">陈</span>
+                <span data-who>陈晓 · 普通用户</span>
+              </button>
+              <div id="logout-menu" class="account__menu" popover="auto">
+                <a class="button" href="login.html">退出登录</a>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main id="content">
+          <p data-page-deny hidden role="status">当前角色的侧栏没有「录入」。右上角可换身份，管理员可在「权限」里勾选这一栏。</p>
+          <p class="eyebrow">新账单</p>
+          <h1 id="page-title">录入账单</h1>
+          <p class="lede">左侧填写基础信息，右侧对照已放入的发票和收据。示例预填了杭州客户拜访。</p>
+          <div class="entry">
+            <form action="entry.html" method="post" data-static aria-labelledby="page-title">
+              <p class="req">带 * 的为必填。</p>
+              <fieldset>
+                <legend>基础信息</legend>
+                <div class="field">
+                  <label for="title">标题 <span aria-hidden="true">*</span></label>
+                  <input id="title" name="title" type="text" required maxlength="40" value="杭州客户拜访差旅" enterkeyhint="next">
+                </div>
+                <div class="field">
+                  <label for="person">报销人 <span aria-hidden="true">*</span></label>
+                  <input id="person" name="person" type="text" required autocomplete="name" maxlength="20" value="陈晓" enterkeyhint="next">
+                </div>
+                <fieldset>
+                  <legend>部门 <span aria-hidden="true">*</span></legend>
+                  <div class="choices">
+                    <span class="choice"><input id="dept-market" name="department" type="radio" value="市场部" required checked><label for="dept-market">市场部</label></span>
+                    <span class="choice"><input id="dept-hr" name="department" type="radio" value="人力"><label for="dept-hr">人力</label></span>
+                    <span class="choice"><input id="dept-admin" name="department" type="radio" value="行政"><label for="dept-admin">行政</label></span>
+                    <span class="choice"><input id="dept-rd" name="department" type="radio" value="研发"><label for="dept-rd">研发</label></span>
+                    <span class="choice"><input id="dept-fin" name="department" type="radio" value="财务"><label for="dept-fin">财务</label></span>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>费用类型 <span aria-hidden="true">*</span></legend>
+                  <div class="choices">
+                    <span class="choice"><input id="type-travel" name="type" type="radio" value="差旅" required checked><label for="type-travel">差旅</label></span>
+                    <span class="choice"><input id="type-meal" name="type" type="radio" value="餐饮"><label for="type-meal">餐饮</label></span>
+                    <span class="choice"><input id="type-office" name="type" type="radio" value="办公"><label for="type-office">办公</label></span>
+                    <span class="choice"><input id="type-taxi" name="type" type="radio" value="交通"><label for="type-taxi">交通</label></span>
+                    <span class="choice"><input id="type-other" name="type" type="radio" value="其他"><label for="type-other">其他</label></span>
+                  </div>
+                </fieldset>
+              </fieldset>
+              <fieldset>
+                <legend>金额与事由</legend>
+                <div class="pair">
+                  <div class="field">
+                    <label for="occurred">发生日期 <span aria-hidden="true">*</span></label>
+                    <input id="occurred" name="occurred" type="date" required value="2026-11-04" enterkeyhint="next">
+                  </div>
+                  <div class="field">
+                    <label for="amount">金额（元） <span aria-hidden="true">*</span></label>
+                    <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="transaction-amount" required value="4280.00" aria-describedby="amount-hint" spellcheck="false" enterkeyhint="next">
+                    <span id="amount-hint" class="hint">按实际支付金额填写，保留两位小数。</span>
+                  </div>
+                </div>
+                <fieldset>
+                  <legend>支付方式 <span aria-hidden="true">*</span></legend>
+                  <div class="choices">
+                    <span class="choice"><input id="pay-self" name="payment" type="radio" value="个人垫付" required checked><label for="pay-self">个人垫付</label></span>
+                    <span class="choice"><input id="pay-corp" name="payment" type="radio" value="对公支付"><label for="pay-corp">对公支付</label></span>
+                  </div>
+                </fieldset>
+                <div class="field">
+                  <label for="reason">事由 <span aria-hidden="true">*</span></label>
+                  <textarea id="reason" name="reason" required maxlength="200" enterkeyhint="done">11月4日赴杭州拜访客户，含高铁与一晚住宿。</textarea>
+                </div>
+              </fieldset>
+              <div class="actions">
+                <button class="button" type="submit">保存草稿</button>
+                <button class="button button--primary" type="button" data-reveal>提交审核</button>
+                <p class="note" data-static-note hidden role="status">原型只展示表单，不会保存账单。</p>
+              </div>
+            </form>
+            <aside class="tray" aria-labelledby="voucher-title">
+              <h2 id="voucher-title">凭证与发票</h2>
+              <p class="lede">识别结果只供对照，不会上传。</p>
+              <div class="drop" data-drop>
+                <p>将发票或收据放在这里</p>
+                <p class="lede">支持发票 PDF 与收据图片。此区域不会接收文件。</p>
+                <button class="button" type="button" data-reveal>选择文件</button>
+                <p class="note" data-static-note hidden role="status">原型只展示上传区，不会接收文件。</p>
+              </div>
+              <ul class="slips">
+                <li>
+                  <p class="slips__kind"><span aria-hidden="true">票</span>增值税电子发票</p>
+                  <dl>
+                    <div><dt>发票代码</dt><dd class="num">033002400111</dd></div>
+                    <div><dt>发票号码</dt><dd class="num">88421930</dd></div>
+                    <div><dt>税额</dt><dd class="num">¥248.15</dd></div>
+                    <div><dt>文件</dt><dd>杭州住宿.pdf</dd></div>
+                  </dl>
+                </li>
+                <li>
+                  <p class="slips__kind"><span aria-hidden="true">据</span>火车票报销凭证</p>
+                  <dl>
+                    <div><dt>车次</dt><dd>G123 杭州东—上海</dd></div>
+                    <div><dt>税额</dt><dd>无</dd></div>
+                    <div><dt>文件</dt><dd>高铁票.jpg</dd></div>
+                  </dl>
+                </li>
+              </ul>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="prototype.js" defer></script>
+  </body>
+</html>

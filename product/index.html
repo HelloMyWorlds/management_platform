@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多维统计 · 账单报销</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="prototype.css">
+    <script>
+      document.documentElement.classList.add(
+        matchMedia("(min-width: 60rem)").matches ? "is-wide" : "is-narrow"
+      );
+    </script>
+  </head>
+  <body data-page="stats">
+    <a class="skip" href="#content">跳到内容</a>
+    <div class="shell">
+      <aside id="site-menu" class="rail" popover="auto">
+        <a class="brand" href="index.html">
+          <span class="brand__seal" aria-hidden="true">账</span>
+          <span>
+            <span class="brand__name">账单报销</span>
+            <span class="brand__sub">报销册</span>
+          </span>
+        </a>
+        <nav aria-label="主导航">
+          <ul>
+            <li data-nav="stats"><a href="index.html" aria-current="page">统计</a></li>
+            <li data-nav="bills"><a href="bills.html">我的账单</a></li>
+            <li data-nav="review" hidden><a href="review.html">审核</a></li>
+            <li data-nav="entry"><a href="entry.html">录入</a></li>
+            <li data-nav="users" hidden><a href="users.html">用户</a></li>
+            <li data-nav="roles" hidden><a href="roles.html">权限</a></li>
+          </ul>
+        </nav>
+      </aside>
+      <div class="workspace">
+        <header class="topbar">
+          <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">菜单</button>
+          <p class="topbar__title">账单报销</p>
+          <div class="who">
+            <div class="account">
+              <button class="account__trigger" type="button" popovertarget="logout-menu" popovertargetaction="toggle" aria-controls="logout-menu" aria-expanded="false">
+                <span class="account__avatar" data-avatar aria-hidden="true">陈</span>
+                <span data-who>陈晓 · 普通用户</span>
+              </button>
+              <div id="logout-menu" class="account__menu" popover="auto">
+                <a class="button" href="login.html">退出登录</a>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main id="content">
+          <p data-page-deny hidden role="status">当前角色的侧栏没有「统计」。右上角可换身份，管理员可在「权限」里勾选这一栏。</p>
+          <section class="hero" data-stats="mine" aria-labelledby="mine-title">
+            <div>
+              <p class="eyebrow">只看本人</p>
+              <h1 id="mine-title">陈晓的十一月</h1>
+              <p class="display num"><span class="display__unit">¥</span><span id="mine-sum">15,740</span></p>
+              <p class="lede" id="mine-lede">3 笔都是差旅。2 笔待审核，1 笔已支付。</p>
+              <p class="actions"><a class="button button--primary" href="bills.html">查看我的账单</a></p>
+            </div>
+            <dl class="side-metrics">
+              <div>
+                <dt>待审核</dt>
+                <dd id="mine-pending-count">2 笔</dd>
+                <dd class="num" id="mine-pending">¥11,460</dd>
+              </div>
+              <div>
+                <dt>已支付</dt>
+                <dd id="mine-paid-count">1 笔</dd>
+                <dd class="num" id="mine-paid">¥4,280</dd>
+              </div>
+              <div>
+                <dt>已驳回</dt>
+                <dd id="mine-rejected-count">0 笔</dd>
+                <dd class="num" id="mine-rejected">¥0</dd>
+              </div>
+            </dl>
+          </section>
+          <figure class="trend" data-stats="mine">
+            <h2 id="mine-chart-heading">每月提交</h2>
+            <svg id="mine-chart" viewBox="0 0 640 236" role="img" aria-labelledby="mine-chart-heading" aria-describedby="mine-chart-desc">
+              <desc id="mine-chart-desc">六月到十一月，本人每月提交的报销金额。</desc>
+            </svg>
+            <figcaption id="mine-chart-caption">纵轴是本人每月提交的报销金额。</figcaption>
+          </figure>
+          <section class="hero" data-stats="company" hidden aria-labelledby="page-title">
+            <div>
+              <p class="eyebrow">本月入账</p>
+              <h1 id="page-title">十一月报销</h1>
+              <p class="display num"><span class="display__unit">¥</span>22,122</p>
+              <p class="lede">10 笔账单合计在此。待审核 13,320 元，已驳回 320 元仍留在合计里，方便核对。</p>
+            </div>
+            <dl class="side-metrics">
+              <div>
+                <dt>待审核</dt>
+                <dd>3 笔</dd>
+                <dd class="num">¥13,320</dd>
+              </div>
+              <div>
+                <dt>已支付</dt>
+                <dd>4 笔</dd>
+                <dd class="num">¥7,746</dd>
+              </div>
+              <div>
+                <dt>已驳回</dt>
+                <dd>1 笔</dd>
+                <dd class="num">¥320</dd>
+              </div>
+            </dl>
+          </section>
+
+          <figure class="trend" data-stats="company" hidden>
+            <h2 id="trend-heading">近六月趋势</h2>
+            <svg viewBox="0 0 640 248" role="img" aria-labelledby="trend-heading" aria-describedby="trend-desc">
+              <desc id="trend-desc">六月 18420 元，七月 20110 元，八月 15340 元，九月 19880 元，十月 17650 元，十一月 22122 元。</desc>
+              <g aria-hidden="true" fill="none">
+                <path stroke="currentColor" stroke-opacity="0.28" d="M72 20H620M72 80H620M72 140H620M72 200H620"></path>
+                <path fill="currentColor" fill-opacity="0.1" stroke="none" d="M72 62L182 49L291 85L401 51L510 68L620 34V200H72Z"></path>
+                <path stroke="currentColor" stroke-width="2" d="M72 62L182 49L291 85L401 51L510 68L620 34"></path>
+                <g fill="currentColor">
+                  <circle cx="72" cy="62" r="3.5"></circle>
+                  <circle cx="182" cy="49" r="3.5"></circle>
+                  <circle cx="291" cy="85" r="3.5"></circle>
+                  <circle cx="401" cy="51" r="3.5"></circle>
+                  <circle cx="510" cy="68" r="3.5"></circle>
+                  <circle cx="620" cy="34" r="5"></circle>
+                </g>
+                <g fill="currentColor" font-size="12">
+                  <text x="0" y="24">2.4万</text>
+                  <text x="0" y="84">1.6万</text>
+                  <text x="0" y="144">0.8万</text>
+                  <text x="72" y="228" text-anchor="middle">6月</text>
+                  <text x="182" y="228" text-anchor="middle">7月</text>
+                  <text x="291" y="228" text-anchor="middle">8月</text>
+                  <text x="401" y="228" text-anchor="middle">9月</text>
+                  <text x="510" y="228" text-anchor="middle">10月</text>
+                  <text x="620" y="228" text-anchor="middle">11月</text>
+                </g>
+              </g>
+            </svg>
+            <figcaption>纵轴为报销金额。十一月 22,122 元，高于八月低点 15,340 元。</figcaption>
+          </figure>
+
+          <section data-stats="company" hidden aria-labelledby="dimension-title">
+            <div class="dimension-head">
+              <h2 id="dimension-title">分类对照</h2>
+            </div>
+            <div class="tabs" role="tablist" focusgroup="tablist nomemory" aria-label="统计维度" data-dimensions>
+              <button type="button" role="tab" id="tab-type" data-panel="panel-type" aria-selected="true" focusgroupstart>类型</button>
+              <button type="button" role="tab" id="tab-dept" data-panel="panel-dept" aria-selected="false">部门</button>
+              <button type="button" role="tab" id="tab-status" data-panel="panel-status" aria-selected="false">状态</button>
+              <button type="button" role="tab" id="tab-person" data-panel="panel-person" aria-selected="false">报销人</button>
+            </div>
+            <div class="dimension-panels">
+              <div role="tabpanel" id="panel-type" aria-labelledby="tab-type" tabindex="0">
+                <p class="panel-copy">按费用类型汇总本月 10 笔，合计 ¥22,122。</p>
+                <ul class="bars">
+                  <li><span>差旅</span><span class="bars__track"><span class="bars__fill" style="--share: 71.2%"></span></span><span class="bars__value num">¥15,740</span></li>
+                  <li><span>餐饮</span><span class="bars__track"><span class="bars__fill" style="--share: 13.8%"></span></span><span class="bars__value num">¥3,060</span></li>
+                  <li><span>办公</span><span class="bars__track"><span class="bars__fill" style="--share: 13.7%"></span></span><span class="bars__value num">¥3,040</span></li>
+                  <li><span>交通</span><span class="bars__track"><span class="bars__fill" style="--share: 1.3%"></span></span><span class="bars__value num">¥282</span></li>
+                </ul>
+              </div>
+              <div role="tabpanel" id="panel-dept" aria-labelledby="tab-dept" hidden>
+                <p class="panel-copy">同一批账单按部门归集。市场部差旅占本月大头。</p>
+                <ul class="bars">
+                  <li><span>市场部</span><span class="bars__track"><span class="bars__fill" style="--share: 71.2%"></span></span><span class="bars__value num">¥15,740</span></li>
+                  <li><span>行政</span><span class="bars__track"><span class="bars__fill" style="--share: 13.7%"></span></span><span class="bars__value num">¥3,040</span></li>
+                  <li><span>人力</span><span class="bars__track"><span class="bars__fill" style="--share: 12.4%"></span></span><span class="bars__value num">¥2,740</span></li>
+                  <li><span>财务</span><span class="bars__track"><span class="bars__fill" style="--share: 1.4%"></span></span><span class="bars__value num">¥320</span></li>
+                  <li><span>研发</span><span class="bars__track"><span class="bars__fill" style="--share: 1.3%"></span></span><span class="bars__value num">¥282</span></li>
+                </ul>
+              </div>
+              <div role="tabpanel" id="panel-status" aria-labelledby="tab-status" hidden>
+                <p class="panel-copy">待审核金额高于已支付。待提交只有一笔交通费。</p>
+                <ul class="bars">
+                  <li><span>待审核</span><span class="bars__track"><span class="bars__fill" style="--share: 60.2%"></span></span><span class="bars__value num">¥13,320</span></li>
+                  <li><span>已支付</span><span class="bars__track"><span class="bars__fill" style="--share: 35%"></span></span><span class="bars__value num">¥7,746</span></li>
+                  <li><span>已通过</span><span class="bars__track"><span class="bars__fill" style="--share: 2.9%"></span></span><span class="bars__value num">¥640</span></li>
+                  <li><span>已驳回</span><span class="bars__track"><span class="bars__fill" style="--share: 1.4%"></span></span><span class="bars__value num">¥320</span></li>
+                  <li><span>待提交</span><span class="bars__track"><span class="bars__fill" style="--share: 0.4%"></span></span><span class="bars__value num">¥96</span></li>
+                </ul>
+              </div>
+              <div role="tabpanel" id="panel-person" aria-labelledby="tab-person" hidden>
+                <p class="panel-copy">按报销人汇总。陈晓的三笔差旅与市场部金额相同。</p>
+                <ul class="bars">
+                  <li><span>陈晓</span><span class="bars__track"><span class="bars__fill" style="--share: 71.2%"></span></span><span class="bars__value num">¥15,740</span></li>
+                  <li><span>林可</span><span class="bars__track"><span class="bars__fill" style="--share: 13.7%"></span></span><span class="bars__value num">¥3,040</span></li>
+                  <li><span>周宁</span><span class="bars__track"><span class="bars__fill" style="--share: 12.4%"></span></span><span class="bars__value num">¥2,740</span></li>
+                  <li><span>吴迪</span><span class="bars__track"><span class="bars__fill" style="--share: 1.4%"></span></span><span class="bars__value num">¥320</span></li>
+                  <li><span>赵衡</span><span class="bars__track"><span class="bars__fill" style="--share: 1.3%"></span></span><span class="bars__value num">¥282</span></li>
+                </ul>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script src="prototype.js" defer></script>
+  </body>
+</html>

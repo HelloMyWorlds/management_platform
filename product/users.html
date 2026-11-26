@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户 · 账单报销</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="prototype.css">
+    <script>
+      document.documentElement.classList.add(
+        matchMedia("(min-width: 60rem)").matches ? "is-wide" : "is-narrow"
+      );
+    </script>
+  </head>
+  <body data-page="users">
+    <a class="skip" href="#content">跳到内容</a>
+    <div class="shell">
+      <aside id="site-menu" class="rail" popover="auto">
+        <a class="brand" href="index.html">
+          <span class="brand__seal" aria-hidden="true">账</span>
+          <span>
+            <span class="brand__name">账单报销</span>
+            <span class="brand__sub">报销册</span>
+          </span>
+        </a>
+        <nav aria-label="主导航">
+          <ul>
+            <li data-nav="stats"><a href="index.html">统计</a></li>
+            <li data-nav="bills"><a href="bills.html">我的账单</a></li>
+            <li data-nav="review" hidden><a href="review.html">审核</a></li>
+            <li data-nav="entry"><a href="entry.html">录入</a></li>
+            <li data-nav="users" hidden><a href="users.html" aria-current="page">用户</a></li>
+            <li data-nav="roles" hidden><a href="roles.html">权限</a></li>
+          </ul>
+        </nav>
+      </aside>
+      <div class="workspace">
+        <header class="topbar">
+          <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">菜单</button>
+          <p class="topbar__title">账单报销</p>
+          <div class="who">
+            <div class="account">
+              <button class="account__trigger" type="button" popovertarget="logout-menu" popovertargetaction="toggle" aria-controls="logout-menu" aria-expanded="false">
+                <span class="account__avatar" data-avatar aria-hidden="true">陈</span>
+                <span data-who>陈晓 · 普通用户</span>
+              </button>
+              <div id="logout-menu" class="account__menu" popover="auto">
+                <a class="button" href="login.html">退出登录</a>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main id="content">
+          <p data-page-deny hidden role="status">当前角色的侧栏没有「用户」。右上角换成管理员后，可以在这里给用户指定角色。</p>
+          <div data-page="users">
+            <div class="page-head">
+              <div>
+                <p class="eyebrow">现有账号</p>
+                <h1 id="page-title">用户列表</h1>
+              </div>
+            </div>
+            <p class="lede">这里列出当前用户。在每一行选择角色后，用右上角切到这个人，左侧栏会按该角色的栏目权限变化。</p>
+            <div class="table-wrap table-wrap--fit" tabindex="0" role="region" aria-labelledby="user-caption">
+              <table class="user-table">
+                <caption id="user-caption">当前用户</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">姓名</th>
+                    <th scope="col">部门</th>
+                    <th scope="col">角色</th>
+                  </tr>
+                </thead>
+                <tbody id="user-body"></tbody>
+              </table>
+            </div>
+            <p class="note" id="user-note" hidden role="status">角色已更新。右上角切到该用户即可查看侧栏。</p>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="prototype.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>权限 · 账单报销</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="prototype.css">
+    <script>
+      document.documentElement.classList.add(
+        matchMedia("(min-width: 60rem)").matches ? "is-wide" : "is-narrow"
+      );
+    </script>
+  </head>
+  <body data-page="roles">
+    <a class="skip" href="#content">跳到内容</a>
+    <div class="shell">
+      <aside id="site-menu" class="rail" popover="auto">
+        <a class="brand" href="index.html">
+          <span class="brand__seal" aria-hidden="true">账</span>
+          <span>
+            <span class="brand__name">账单报销</span>
+            <span class="brand__sub">报销册</span>
+          </span>
+        </a>
+        <nav aria-label="主导航">
+          <ul>
+            <li data-nav="stats"><a href="index.html">统计</a></li>
+            <li data-nav="bills"><a href="bills.html">我的账单</a></li>
+            <li data-nav="review" hidden><a href="review.html">审核</a></li>
+            <li data-nav="entry"><a href="entry.html">录入</a></li>
+            <li data-nav="users" hidden><a href="users.html">用户</a></li>
+            <li data-nav="roles" hidden><a href="roles.html" aria-current="page">权限</a></li>
+          </ul>
+        </nav>
+      </aside>
+      <div class="workspace">
+        <header class="topbar">
+          <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">菜单</button>
+          <p class="topbar__title">账单报销</p>
+          <div class="who">
+            <div class="account">
+              <button class="account__trigger" type="button" popovertarget="logout-menu" popovertargetaction="toggle" aria-controls="logout-menu" aria-expanded="false">
+                <span class="account__avatar" data-avatar aria-hidden="true">陈</span>
+                <span data-who>陈晓 · 普通用户</span>
+              </button>
+              <div id="logout-menu" class="account__menu" popover="auto">
+                <a class="button" href="login.html">退出登录</a>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main id="content">
+          <p data-page-deny hidden role="status">当前角色的侧栏没有「权限」。右上角换成管理员后，可以管理角色。</p>
+          <div data-page="roles">
+            <div class="page-head">
+              <div>
+                <p class="eyebrow">角色</p>
+                <h1 id="page-title">角色列表</h1>
+              </div>
+              <button class="button button--primary" type="button" id="role-add">新增角色</button>
+            </div>
+            <p class="lede">先看现有角色。编辑时再改名称和能看见的栏目。</p>
+            <p class="note" id="role-note" hidden role="status"></p>
+            <div class="table-wrap table-wrap--fit" tabindex="0" role="region" aria-labelledby="role-caption">
+              <table class="role-table">
+                <caption id="role-caption">当前角色</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">角色</th>
+                    <th scope="col">可见栏目</th>
+                    <th scope="col">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="role-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <dialog id="role-dialog" closedby="any" aria-labelledby="role-dialog-title">
+            <h1 id="role-dialog-title">编辑角色</h1>
+            <form id="role-dialog-form">
+              <div class="field">
+                <label for="dialog-role-name">名称</label>
+                <input id="dialog-role-name" name="role-name" type="text" maxlength="12" autocomplete="off" enterkeyhint="next" autofocus>
+              </div>
+              <fieldset>
+                <legend>栏目权限</legend>
+                <div class="choices" id="dialog-perms"></div>
+              </fieldset>
+              <p class="note" id="dialog-note" hidden role="status"></p>
+              <div class="actions">
+                <button class="button" type="button" id="dialog-cancel">取消</button>
+                <button class="button button--primary" type="submit">保存</button>
+              </div>
+            </form>
+          </dialog>
+        </main>
+      </div>
+    </div>
+    <script src="prototype.js" defer></script>
+  </body>
+</html>

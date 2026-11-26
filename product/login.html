@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 · 账单报销</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="prototype.css">
+  </head>
+  <body class="gate-page">
+    <main class="gate">
+      <section class="gate__intro">
+        <a class="brand" href="login.html">
+          <span class="brand__seal" aria-hidden="true">账</span>
+          <span>
+            <span class="brand__name">账单报销</span>
+            <span class="brand__sub">报销册</span>
+          </span>
+        </a>
+        <div>
+          <p class="eyebrow">2026年11月</p>
+          <h1>进入报销册</h1>
+          <p class="lede">普通用户只看自己的账单。领导和管理员多一个审核栏目。权限只有管理员能改。</p>
+        </div>
+      </section>
+      <section class="gate__form">
+        <h2 id="login-title">登录</h2>
+        <form action="login.html" method="post" data-static aria-labelledby="login-title">
+          <div class="field">
+            <label for="account">账号</label>
+            <input id="account" name="account" type="text" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" required>
+          </div>
+          <div class="field">
+            <label for="password">密码</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" enterkeyhint="done" required>
+          </div>
+          <div class="actions">
+            <button class="button button--primary" type="submit">登录</button>
+            <p class="note" data-static-note hidden role="status">原型不校验账号。请从下面选一个身份进入。</p>
+          </div>
+        </form>
+        <h2>示例身份</h2>
+        <p class="lede">每个角色列一位用户，点进去即可查看该角色的页面。</p>
+        <ul class="personas" id="persona-list">
+          <li><a href="index.html" data-enter="chen" data-enter-role="user">陈晓 · 市场部<span>普通用户</span></a></li>
+          <li><a href="index.html" data-enter="zhou" data-enter-role="leader">周宁 · 人力<span>领导</span></a></li>
+          <li><a href="index.html" data-enter="wu" data-enter-role="admin">吴迪 · 财务<span>管理员</span></a></li>
+        </ul>
+        <p class="gate__links">还没有账号？<a href="register.html">注册</a></p>
+      </section>
+    </main>
+    <script src="prototype.js?v=personas" defer></script>
+  </body>
+</html>

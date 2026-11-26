@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账单列表 · 账单报销</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="prototype.css">
+    <script>
+      document.documentElement.classList.add(
+        matchMedia("(min-width: 60rem)").matches ? "is-wide" : "is-narrow"
+      );
+    </script>
+  </head>
+  <body data-page="bills">
+    <a class="skip" href="#content">跳到内容</a>
+    <div class="shell">
+      <aside id="site-menu" class="rail" popover="auto">
+        <a class="brand" href="index.html">
+          <span class="brand__seal" aria-hidden="true">账</span>
+          <span>
+            <span class="brand__name">账单报销</span>
+            <span class="brand__sub">报销册</span>
+          </span>
+        </a>
+        <nav aria-label="主导航">
+          <ul>
+            <li data-nav="stats"><a href="index.html">统计</a></li>
+            <li data-nav="bills"><a href="bills.html" aria-current="page">我的账单</a></li>
+            <li data-nav="review" hidden><a href="review.html">审核</a></li>
+            <li data-nav="entry"><a href="entry.html">录入</a></li>
+            <li data-nav="users" hidden><a href="users.html">用户</a></li>
+            <li data-nav="roles" hidden><a href="roles.html">权限</a></li>
+          </ul>
+        </nav>
+      </aside>
+      <div class="workspace">
+        <header class="topbar">
+          <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">菜单</button>
+          <p class="topbar__title">账单报销</p>
+          <div class="who">
+            <div class="account">
+              <button class="account__trigger" type="button" popovertarget="logout-menu" popovertargetaction="toggle" aria-controls="logout-menu" aria-expanded="false">
+                <span class="account__avatar" data-avatar aria-hidden="true">陈</span>
+                <span data-who>陈晓 · 普通用户</span>
+              </button>
+              <div id="logout-menu" class="account__menu" popover="auto">
+                <a class="button" href="login.html">退出登录</a>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main id="content">
+          <p data-page-deny hidden role="status">当前角色的侧栏没有「我的账单」。右上角可换身份，管理员可在「权限」里勾选这一栏。</p>
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">本人提交</p>
+              <h1 id="page-title">我的账单</h1>
+            </div>
+            <a class="button button--primary" href="entry.html">录入账单</a>
+          </div>
+          <search>
+            <form class="filters" action="bills.html" method="get" data-static aria-labelledby="filter-legend">
+              <fieldset>
+                <legend id="filter-legend">筛选</legend>
+                <div class="field">
+                  <label for="month">月份</label>
+                  <select id="month" name="month">
+                    <option>2026年6月</option>
+                    <option>2026年7月</option>
+                    <option>2026年8月</option>
+                    <option>2026年9月</option>
+                    <option>2026年10月</option>
+                    <option selected>2026年11月</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="type">类型</label>
+                  <select id="type" name="type">
+                    <option selected>全部</option>
+                    <option>差旅</option>
+                    <option>餐饮</option>
+                    <option>办公</option>
+                    <option>交通</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="status">状态</label>
+                  <select id="status" name="status">
+                    <option selected>全部</option>
+                    <option>待提交</option>
+                    <option>待审核</option>
+                    <option>已通过</option>
+                    <option>已驳回</option>
+                    <option>已支付</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="department">部门</label>
+                  <select id="department" name="department">
+                    <option selected>全部</option>
+                    <option>市场部</option>
+                    <option>人力</option>
+                    <option>行政</option>
+                    <option>研发</option>
+                    <option>财务</option>
+                  </select>
+                </div>
+              </fieldset>
+              <button class="button button--primary" type="submit">查询</button>
+              <p class="note" data-static-note hidden role="status">原型只展示筛选条件，不会发起查询。</p>
+            </form>
+          </search>
+          <p class="lede">这里只列出当前身份自己的账单。待审核的别人的单据在「审核」里。</p>
+          <p class="tally" data-tally>当前列表 <strong class="num" data-count>3</strong> 笔，合计 <strong class="num" data-sum>¥15,740</strong></p>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="bill-caption">
+            <table>
+              <caption id="bill-caption" data-mine>陈晓的账单</caption>
+              <thead>
+                <tr>
+                  <th scope="col">单号</th>
+                  <th scope="col">事由</th>
+                  <th scope="col">报销人</th>
+                  <th scope="col">部门</th>
+                  <th scope="col">类型</th>
+                  <th scope="col">金额</th>
+                  <th scope="col">状态</th>
+                  <th scope="col">日期</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-owner="chen">
+                  <th scope="row">BX-2026-145</th>
+                  <td>深圳驻场差旅</td>
+                  <td>陈晓</td>
+                  <td>市场部</td>
+                  <td>差旅</td>
+                  <td class="money num">¥5,340</td>
+                  <td><span class="status status--review"><span aria-hidden="true">△</span>待审核</span></td>
+                  <td><time datetime="2026-11-25">11月25日</time></td>
+                </tr>
+                <tr data-owner="zhou" hidden>
+                  <th scope="row">BX-2026-142</th>
+                  <td>客户晚餐</td>
+                  <td>周宁</td>
+                  <td>人力</td>
+                  <td>餐饮</td>
+                  <td class="money num">¥880</td>
+                  <td><span class="status status--paid"><span aria-hidden="true">✓</span>已支付</span></td>
+                  <td><time datetime="2026-11-24">11月24日</time></td>
+                </tr>
+                <tr data-owner="zhao" hidden>
+                  <th scope="row">BX-2026-139</th>
+                  <td>晚间加班打车</td>
+                  <td>赵衡</td>
+                  <td>研发</td>
+                  <td>交通</td>
+                  <td class="money num">¥96</td>
+                  <td><span class="status status--draft"><span aria-hidden="true">○</span>待提交</span></td>
+                  <td><time datetime="2026-11-22">11月22日</time></td>
+                </tr>
+                <tr data-owner="lin" hidden>
+                  <th scope="row">BX-2026-136</th>
+                  <td>云服务发票</td>
+                  <td>林可</td>
+                  <td>行政</td>
+                  <td>办公</td>
+                  <td class="money num">¥2,400</td>
+                  <td><span class="status status--paid"><span aria-hidden="true">✓</span>已支付</span></td>
+                  <td><time datetime="2026-11-20">11月20日</time></td>
+                </tr>
+                <tr data-owner="wu" hidden>
+                  <th scope="row">BX-2026-133</th>
+                  <td>误报重复发票</td>
+                  <td>吴迪</td>
+                  <td>财务</td>
+                  <td>餐饮</td>
+                  <td class="money num">¥320</td>
+                  <td><span class="status status--rejected"><span aria-hidden="true">×</span>已驳回</span></td>
+                  <td><time datetime="2026-11-18">11月18日</time></td>
+                </tr>
+                <tr data-owner="chen">
+                  <th scope="row">BX-2026-130</th>
+                  <td>上海展会差旅</td>
+                  <td>陈晓</td>
+                  <td>市场部</td>
+                  <td>差旅</td>
+                  <td class="money num">¥6,120</td>
+                  <td><span class="status status--review"><span aria-hidden="true">△</span>待审核</span></td>
+                  <td><time datetime="2026-11-15">11月15日</time></td>
+                </tr>
+                <tr data-owner="zhao" hidden>
+                  <th scope="row">BX-2026-127</th>
+                  <td>机场至公司交通</td>
+                  <td>赵衡</td>
+                  <td>研发</td>
+                  <td>交通</td>
+                  <td class="money num">¥186</td>
+                  <td><span class="status status--paid"><span aria-hidden="true">✓</span>已支付</span></td>
+                  <td><time datetime="2026-11-12">11月12日</time></td>
+                </tr>
+                <tr data-owner="lin" hidden>
+                  <th scope="row">BX-2026-124</th>
+                  <td>办公室打印耗材</td>
+                  <td>林可</td>
+                  <td>行政</td>
+                  <td>办公</td>
+                  <td class="money num">¥640</td>
+                  <td><span class="status status--approved"><span aria-hidden="true">◇</span>已通过</span></td>
+                  <td><time datetime="2026-11-11">11月11日</time></td>
+                </tr>
+                <tr data-owner="zhou" hidden>
+                  <th scope="row">BX-2026-121</th>
+                  <td>季度团建餐饮</td>
+                  <td>周宁</td>
+                  <td>人力</td>
+                  <td>餐饮</td>
+                  <td class="money num">¥1,860</td>
+                  <td><span class="status status--review"><span aria-hidden="true">△</span>待审核</span></td>
+                  <td><time datetime="2026-11-08">11月8日</time></td>
+                </tr>
+                <tr data-owner="chen">
+                  <th scope="row">BX-2026-118</th>
+                  <td>杭州客户拜访差旅</td>
+                  <td>陈晓</td>
+                  <td>市场部</td>
+                  <td>差旅</td>
+                  <td class="money num">¥4,280</td>
+                  <td><span class="status status--paid"><span aria-hidden="true">✓</span>已支付</span></td>
+                  <td><time datetime="2026-11-04">11月4日</time></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="prototype.js" defer></script>
+  </body>
+</html>
