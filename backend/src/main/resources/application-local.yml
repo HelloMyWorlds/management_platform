@@ -1,0 +1,23 @@
+# 本机未安装 MySQL、Redis 时使用。数据在内存里，重启后回到示例数据。
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/local
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - cn.dev33.satoken.dao.SaTokenDaoRedisJackson
+  datasource:
+    url: jdbc:h2:mem:management_platform;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: false
+
+app:
+  upload-dir: ./data/uploads
+
+logging:
+  level:
+    com.example.managementplatform: info

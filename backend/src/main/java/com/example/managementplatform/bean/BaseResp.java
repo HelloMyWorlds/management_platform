@@ -20,4 +20,16 @@ public record BaseResp<T>(int code, String message, T data) {
     public static <T> BaseResp<T> success(T data) {
         return new BaseResp<>(200, "success", data);
     }
+
+    /**
+     * 构建失败响应。
+     *
+     * @param code 业务响应码
+     * @param message 失败说明
+     * @param <T> 响应数据类型
+     * @return 不含数据的失败响应
+     */
+    public static <T> BaseResp<T> fail(int code, String message) {
+        return new BaseResp<>(code, message, null);
+    }
 }
