@@ -48,7 +48,11 @@ export async function request(path, options = {}) {
 export async function fetchFile(path, signal) {
   const response = await fetch(path, { headers: authHeaders(), signal })
   redirectIfExpired(path, response.status)
-  if (!response.ok) throw new Error('读取文件失败')
+  if (!response.ok) {
+    const error = new Error('读取文件失败')
+    error.status = response.status
+    throw error
+  }
   return response.blob()
 }
 

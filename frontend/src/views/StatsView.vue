@@ -1,9 +1,12 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { downloadFile, request } from '../api/http'
 import TrendChart from '../components/TrendChart.vue'
 import { currentMonthValue, formatMoney } from '../format'
 
+const props = defineProps({ scope: { type: String, required: true } })
+const route = useRoute()
 const stats = ref(null)
 const error = ref('')
 const currentMonth = currentMonthValue()
@@ -18,7 +21,8 @@ const tabs = [
   { id: 'person', label: '报销人' },
 ]
 
-const company = computed(() => stats.value?.scope === 'company')
+const company = computed(() => props.scope === 'company')
+const pageTitle = computed(() => company.value ? '全员统计' : '我的统计')
 const panel = computed(() => stats.value?.dimensions?.[active.value] || [])
 const caption = computed(() => {
   if (!stats.value?.trend?.length) return ''
@@ -46,31 +50,42 @@ function onTabKey(event) {
 async function load() {
   const id = ++loadId
   const selected = month.value
+  const scope = props.scope
   error.value = ''
   try {
-    const data = await request(`/api/stats?${new URLSearchParams({ month: selected })}`)
-    if (id !== loadId) return
+    const data = await request(`/api/stats?${new URLSearchParams({ month: selected, scope })}`)
+    if (id !== loadId || scope !== props.scope) return
+    if (data?.scope !== scope) throw new Error('统计范围不匹配，请刷新后重试。')
     stats.value = data
     appliedMonth.value = selected
   } catch (reason) {
-    if (id === loadId) error.value = reason.message || '统计加载失败'
+    if (id === loadId && scope === props.scope) error.value = reason.message || '统计加载失败'
   }
 }
 
 async function exportCsv() {
+  const scope = props.scope
+  const params = new URLSearchParams({ month: appliedMonth.value, scope })
   try {
-    await downloadFile(`/api/stats/export?${new URLSearchParams({ month: appliedMonth.value })}`, `报销统计-${appliedMonth.value}.csv`)
+    await downloadFile(`/api/stats/export?${params}`, `${pageTitle.value}-${appliedMonth.value}.csv`)
   } catch {
-    error.value = '导出失败，请重试。'
+    if (scope === props.scope) error.value = '导出失败，请重试。'
   }
 }
 
-onMounted(load)
+watch(() => props.scope, () => {
+  stats.value = null
+  appliedMonth.value = ''
+  month.value = currentMonth
+  active.value = 'type'
+  load()
+}, { immediate: true })
 </script>
 
 <template>
+  <h1 id="page-title">{{ pageTitle }}</h1>
   <search>
-    <form class="filters filters--compact" action="/" method="get" aria-labelledby="stats-filter" @submit.prevent="load">
+    <form class="filters filters--compact" :action="route.path" method="get" aria-labelledby="stats-filter" @submit.prevent="load">
       <fieldset>
         <legend id="stats-filter">月份</legend>
         <div class="field">
@@ -86,10 +101,10 @@ onMounted(load)
   </search>
   <p v-if="error" class="note" role="alert">{{ error }}</p>
   <template v-if="stats">
-    <section class="hero" :aria-labelledby="company ? 'page-title' : 'mine-title'">
+    <section class="hero" aria-labelledby="stats-summary-title">
       <div>
-        <p class="eyebrow">{{ company ? '全公司已提交' : '本人已提交' }}</p>
-        <h1 :id="company ? 'page-title' : 'mine-title'">{{ appliedMonth.slice(0, 4) }} 年 {{ stats.title }}</h1>
+        <p class="eyebrow">{{ company ? '全员已提交' : '本人已提交' }}</p>
+        <h2 id="stats-summary-title">{{ appliedMonth.slice(0, 4) }} 年 {{ stats.title }}</h2>
         <p class="display num"><span class="display__unit">¥</span>{{ formatMoney(stats.totalAmount).slice(1) }}</p>
         <p class="lede">{{ stats.lede }}</p>
         <p v-if="!company" class="actions"><router-link class="button button--primary" to="/bills">查看我的账单</router-link></p>
@@ -117,7 +132,7 @@ onMounted(load)
       <TrendChart
         :points="stats.trend"
         :mode="company ? 'line' : 'bar'"
-        :title="company ? '近六月全公司已提交报销金额' : '近六月本人已提交报销金额'"
+        :title="company ? '近六月全员已提交报销金额' : '近六月本人已提交报销金额'"
         :caption="caption"
       />
     </figure>

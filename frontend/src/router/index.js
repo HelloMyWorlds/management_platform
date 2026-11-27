@@ -20,7 +20,14 @@ const router = createRouter({
       path: '/',
       component: AppShell,
       children: [
-        { path: '', name: 'stats', component: StatsView, meta: { perm: 'stats', title: '统计' } },
+        { path: '', name: 'stats', component: StatsView, props: { scope: 'mine' }, meta: { perm: 'stats', title: '我的统计' } },
+        {
+          path: 'stats/company',
+          name: 'company-stats',
+          component: StatsView,
+          props: { scope: 'company' },
+          meta: { perm: 'stats', requires: 'review', title: '全员统计' },
+        },
         { path: 'bills', name: 'bills', component: BillsView, meta: { perm: 'bills', title: '我的账单' } },
         { path: 'review', name: 'review', component: ReviewView, meta: { perm: 'review', title: '审核' } },
         { path: 'entry/:id?', name: 'entry', component: EntryView, meta: { title: '录入' } },

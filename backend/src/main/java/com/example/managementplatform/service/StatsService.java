@@ -31,7 +31,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
-/** 按权限返回本人或全公司统计。 */
+/** 按所选范围汇总本人或全员的报销。 */
 @Service
 public class StatsService {
 
@@ -47,8 +47,8 @@ public class StatsService {
         this.userMapper = userMapper;
     }
 
-    public StatsView current(String month) {
-        boolean company = StpUtil.hasPermission(NavPermission.REVIEW.code());
+    public StatsView current(String month, String scope) {
+        boolean company = companyScope(scope);
         long userId = StpUtil.getLoginIdAsLong();
         YearMonth current = monthOf(month);
         List<Bill> submitted = loadSubmitted(current.minusMonths(5), current, company ? null : userId);
@@ -71,8 +71,8 @@ public class StatsService {
                 countOf(monthBills, BillStatus.REJECTED), trend(current, submitted), dimensions);
     }
 
-    public byte[] export(String month) {
-        boolean company = StpUtil.hasPermission(NavPermission.REVIEW.code());
+    public byte[] export(String month, String scope) {
+        boolean company = companyScope(scope);
         long userId = StpUtil.getLoginIdAsLong();
         YearMonth current = monthOf(month);
         List<Bill> bills = loadSubmitted(current, current, company ? null : userId);
@@ -89,6 +89,21 @@ public class StatsService {
                     .append('\n');
         }
         return csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** 本人统计仅取登录账号，全员统计需审核权限。未传范围时兼容旧调用。 */
+    private boolean companyScope(String scope) {
+        if (scope == null) {
+            return StpUtil.hasPermission(NavPermission.REVIEW.code());
+        }
+        return switch (scope) {
+            case "mine" -> false;
+            case "company" -> {
+                StpUtil.checkPermission(NavPermission.REVIEW.code());
+                yield true;
+            }
+            default -> throw new BusinessException("统计范围不正确");
+        };
     }
 
     private YearMonth monthOf(String month) {

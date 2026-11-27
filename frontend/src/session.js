@@ -10,8 +10,12 @@ export function hasPerm(code) {
   return !!session.user?.permissions?.includes(code)
 }
 
+export function canAccessPage({ perm, requires }) {
+  return (!perm || hasPerm(perm)) && (!requires || hasPerm(requires))
+}
+
 export function homePath() {
-  const found = NAV.find((item) => hasPerm(item.perm))
+  const found = NAV.find(canAccessPage)
   return found ? found.to : '/'
 }
 

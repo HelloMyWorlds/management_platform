@@ -166,10 +166,10 @@ public class RoleService {
         }
     }
 
-    /** 保证至少有一个已分配到管理角色的账号。调用前须锁定角色，失败时回滚变更。 */
+    /** 保证至少有一个已启用的管理账号。调用前须锁定角色，失败时回滚变更。 */
     void assertManagerKept() {
         if (userMapper.countManagers() == 0) {
-            throw new BusinessException("必须至少保留一名能管理用户或权限的管理员");
+            throw new BusinessException("必须至少保留一名已启用且能管理用户或权限的管理员");
         }
     }
 

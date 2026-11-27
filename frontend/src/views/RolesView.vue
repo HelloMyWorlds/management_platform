@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { request } from '../api/http'
-import { NAV } from '../constants'
+import { PERMISSION_NAV } from '../constants'
 import { attachLightDismiss } from '../dialog'
 import { loadMe, session } from '../session'
 
@@ -16,7 +16,7 @@ const editingId = ref(null)
 const nameInput = ref(null)
 
 function names(permissions) {
-  const labels = NAV.filter((item) => permissions.includes(item.perm)).map((item) => item.label)
+  const labels = PERMISSION_NAV.filter((item) => permissions.includes(item.perm)).map((item) => item.label)
   return labels.length ? labels.join('、') : '未开放栏目'
 }
 
@@ -137,7 +137,7 @@ onMounted(async () => {
       <fieldset>
         <legend>栏目权限</legend>
         <div id="dialog-perms" class="choices">
-          <span v-for="item in NAV" :key="item.perm" class="choice">
+          <span v-for="item in PERMISSION_NAV" :key="item.perm" class="choice">
             <input :id="`dialog-perm-${item.perm}`" v-model="checked" type="checkbox" :value="item.perm">
             <label :for="`dialog-perm-${item.perm}`">{{ item.label }}</label>
           </span>

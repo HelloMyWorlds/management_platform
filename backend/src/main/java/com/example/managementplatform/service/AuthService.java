@@ -20,6 +20,7 @@ import org.springframework.core.env.Profiles;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 注册、登录和当前用户资料。 */
@@ -69,6 +70,7 @@ public class AuthService {
         }
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public LoginResult login(LoginRequest request) {
         String account = request.account().trim();
         UserAccount user = userMapper.selectOne(new LambdaQueryWrapper<UserAccount>().eq(UserAccount::getAccount, account));
@@ -76,6 +78,9 @@ public class AuthService {
                 || (!localDemo && LOCAL_DEMO_HASH.equals(user.getPasswordHash()))
                 || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BusinessException("账号或密码不正确");
+        }
+        if (!Boolean.TRUE.equals(userMapper.lockEnabled(user.getId()))) {
+            throw new BusinessException(403, "账号已停用，请联系管理员");
         }
         StpUtil.login(user.getId());
         return new LoginResult(StpUtil.getTokenValue(), profile(user.getId()));

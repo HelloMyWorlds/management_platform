@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.example.managementplatform.bean.BaseResp;
 import com.example.managementplatform.dto.AuthModels.UserRoleRequest;
 import com.example.managementplatform.dto.AuthModels.UserList;
+import com.example.managementplatform.dto.AuthModels.UserStatusRequest;
 import com.example.managementplatform.service.UserAdminService;
 import javax.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 用户列表和角色分配。 */
+/** 用户列表、角色分配和账号状态。 */
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -28,6 +29,13 @@ public class UserController {
     @SaCheckPermission("users")
     public BaseResp<UserList> list() {
         return BaseResp.success(userAdminService.list());
+    }
+
+    @PutMapping("/{id}/status")
+    @SaCheckPermission("users")
+    public BaseResp<Void> updateStatus(@PathVariable Long id, @Valid @RequestBody UserStatusRequest request) {
+        userAdminService.updateStatus(id, request.enabled());
+        return BaseResp.success(null);
     }
 
     @PutMapping("/{id}/role")

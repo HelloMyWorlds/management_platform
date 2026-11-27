@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, provide, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { DENY, NAV } from '../constants'
-import { hasPerm, logout, session } from '../session'
+import { canAccessPage, hasPerm, logout, session } from '../session'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,11 +18,12 @@ const denied = computed(() => {
     if (route.params.id && hasPerm('bills')) return false
     return true
   }
-  return route.meta.perm ? !hasPerm(route.meta.perm) : false
+  return !canAccessPage(route.meta)
 })
 
 const denyText = computed(() => {
   if (route.name === 'entry') return DENY.entry
+  if (route.name === 'company-stats') return '查看全员统计需要同时开通「统计」和「审核」权限。'
   return DENY[route.meta.perm] || '当前角色不能查看这一页。'
 })
 
@@ -100,7 +101,7 @@ onUnmounted(() => {
       </router-link>
       <nav aria-label="主导航">
         <ul>
-          <li v-for="item in NAV" :key="item.perm" :hidden="!hasPerm(item.perm)">
+          <li v-for="item in NAV" :key="item.to" :hidden="!canAccessPage(item)">
             <router-link :to="item.to" :aria-current="current(item) ? 'page' : undefined">{{ item.label }}</router-link>
           </li>
         </ul>

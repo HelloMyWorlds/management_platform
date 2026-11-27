@@ -42,7 +42,7 @@ async function signIn(accountName, credential) {
       </router-link>
       <div>
         <h1>进入报销册</h1>
-        <p class="lede">普通用户只看自己的账单。有审核权限的人可以处理待审核单据，并查看全公司统计。</p>
+        <p class="lede">登录后可查看自己的报销统计。有审核权限的人可处理待审核单据，并查看全员统计。</p>
       </div>
     </section>
     <section class="gate__form">

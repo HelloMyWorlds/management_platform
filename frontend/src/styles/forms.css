@@ -109,20 +109,24 @@ fieldset:has(input[aria-invalid="true"]) > .error-msg {
 }
 
 .attachment-preview {
-  margin-block: 1rem;
+  inline-size: min(54rem, calc(100vw - 2rem));
+  overflow: auto;
+}
+
+.attachment-preview__name {
   overflow-wrap: anywhere;
 }
 
 .attachment-preview object {
   display: block;
   inline-size: 100%;
-  block-size: 55vh;
+  block-size: 60dvh;
 }
 
 .attachment-preview img {
   display: block;
   max-inline-size: 100%;
-  max-block-size: 55vh;
+  max-block-size: 60dvh;
   object-fit: contain;
 }
 

@@ -17,6 +17,8 @@ public class UserAccount {
     private String department;
     private Long roleId;
     private LocalDateTime createdAt;
+    /** 账号是否启用。停用账号无法登录或访问业务接口。 */
+    private Boolean enabled;
 
     public Long getId() {
         return id;
@@ -64,6 +66,14 @@ public class UserAccount {
 
     public void setRoleId(Long roleId) {
         this.roleId = roleId;
+    }
+
+    public Boolean getEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(Boolean enabled) {
+        this.enabled = enabled;
     }
 
     public LocalDateTime getCreatedAt() {

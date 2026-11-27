@@ -36,13 +36,18 @@ public final class AuthModels {
     public record LoginResult(String token, UserProfile user) {
     }
 
-    public record UserRow(Long id, String account, String name, String department, Long roleId, java.time.LocalDateTime createdAt) {
+    /** enabled 为 false 时账号已停用。 */
+    public record UserRow(Long id, String account, String name, String department, Long roleId,
+            java.time.LocalDateTime createdAt, Boolean enabled) {
     }
 
     public record RoleName(Long id, String name) {
     }
 
     public record UserList(List<UserRow> users, List<RoleName> roles) {
+    }
+
+    public record UserStatusRequest(@NotNull(message = "请指定账号是否启用") Boolean enabled) {
     }
 
     public record UserRoleRequest(@NotNull(message = "请选择角色") Long roleId, boolean confirmSelf) {

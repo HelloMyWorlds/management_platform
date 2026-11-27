@@ -1,4 +1,4 @@
-export const NAV = [
+export const PERMISSION_NAV = [
   { perm: 'stats', label: '统计', to: '/' },
   { perm: 'bills', label: '我的账单', to: '/bills' },
   { perm: 'review', label: '审核', to: '/review' },
@@ -7,8 +7,16 @@ export const NAV = [
   { perm: 'roles', label: '权限', to: '/roles' },
 ]
 
+const [stats, ...otherPages] = PERMISSION_NAV
+
+export const NAV = [
+  { ...stats, label: '我的统计' },
+  { ...stats, label: '全员统计', to: '/stats/company', requires: 'review' },
+  ...otherPages,
+]
+
 export const DENY = {
-  stats: '当前角色的侧栏没有「统计」。管理员可在「权限」里勾选这一栏。',
+  stats: '当前角色未开放「我的统计」。管理员可在「权限」里勾选「统计」。',
   bills: '当前角色的侧栏没有「我的账单」。管理员可在「权限」里勾选这一栏。',
   review: '当前角色的侧栏没有「审核」。管理员可在「权限」里勾选这一栏。',
   entry: '当前角色的侧栏没有「录入」。管理员可在「权限」里勾选这一栏。',

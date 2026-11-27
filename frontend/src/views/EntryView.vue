@@ -2,6 +2,7 @@
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { downloadFile, request } from '../api/http'
+import AttachmentPreviewDialog from '../components/AttachmentPreviewDialog.vue'
 import { EXPENSE_TYPES, PAYMENTS } from '../constants'
 import { todayInShanghai } from '../format'
 import { hasPerm, session } from '../session'
@@ -10,6 +11,7 @@ const route = useRoute()
 const router = useRouter()
 const beforeSignOut = inject('before-sign-out', null)
 const form = ref(null)
+const attachmentPreview = ref(null)
 const bill = ref(null)
 const pending = ref([])
 const error = ref('')
@@ -71,6 +73,7 @@ function fill(next) {
 
 async function load(id) {
   const seq = ++loadSeq
+  attachmentPreview.value?.close()
   error.value = ''
   errorLoading.value = false
   pending.value = []
@@ -304,6 +307,8 @@ watch(() => route.params.id, (id) => {
         <li v-for="file in bill?.attachments || []" :key="file.id">
           <p class="slips__kind"><span aria-hidden="true">附</span>{{ file.originalName }}</p>
           <div class="row-actions">
+            <button class="button" type="button" :aria-label="`预览 ${file.originalName}`"
+              @click="attachmentPreview?.openSaved(bill.id, file)">预览</button>
             <button class="button" type="button" @click="download(file)">下载</button>
             <button v-if="canEdit" class="button" type="button" :disabled="submitting" @click="removeFile(file)">删除</button>
           </div>
@@ -311,9 +316,14 @@ watch(() => route.params.id, (id) => {
         <li v-for="(file, index) in pending" :key="`${file.name}-${index}`">
           <p class="slips__kind"><span aria-hidden="true">新</span>{{ file.name }}</p>
           <p class="lede">保存账单时上传。{{ Math.ceil(file.size / 1024) }} KB。</p>
-          <button class="button" type="button" :disabled="submitting" @click="pending.splice(index, 1)">移除</button>
+          <div class="row-actions">
+            <button class="button" type="button" :aria-label="`预览 ${file.name}`"
+              @click="attachmentPreview?.openLocal(file)">预览</button>
+            <button class="button" type="button" :disabled="submitting" @click="pending.splice(index, 1)">移除</button>
+          </div>
         </li>
       </ul>
     </aside>
   </div>
+  <AttachmentPreviewDialog ref="attachmentPreview" />
 </template>
