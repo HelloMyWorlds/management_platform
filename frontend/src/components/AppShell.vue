@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, provide, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { DENY, NAV } from '../constants'
+import { request } from '../api/http'
 import { canAccessPage, hasPerm, logout, session } from '../session'
 
 const route = useRoute()
@@ -76,8 +77,32 @@ async function signOut() {
   await router.replace('/login')
 }
 
+const notices = ref([])
+const openNotices = computed(() => notices.value.filter((item) => !item.doneAt))
+const unread = computed(() => openNotices.value.filter((item) => !item.readAt).length)
+
+async function loadNotices() {
+  if (!session.user) return
+  try {
+    notices.value = await request('/api/notices')
+  } catch {
+    notices.value = []
+  }
+}
+
+async function openNotice(item) {
+  try {
+    await request(`/api/notices/${item.id}/read`, { method: 'POST' })
+  } catch {
+    // 跳转仍然继续。
+  }
+  const target = hasPerm('review') || hasPerm('pay') ? '/review' : '/bills'
+  router.push({ path: target, query: { open: item.billId } })
+}
+
 onMounted(() => {
   syncNav()
+  loadNotices()
   wideQuery.addEventListener('change', syncNav)
   accountMenu.value?.addEventListener('toggle', onMenuToggle)
 })
@@ -112,6 +137,15 @@ onUnmounted(() => {
         <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">菜单</button>
         <p class="topbar__title">账单报销</p>
         <div class="who">
+          <details class="account">
+            <summary>待办<span v-if="unread"> {{ unread }}</span></summary>
+            <ul>
+              <li v-if="!openNotices.length">暂无通知</li>
+              <li v-for="item in openNotices" :key="item.id">
+                <button type="button" @click="openNotice(item)">{{ item.title }}</button>
+              </li>
+            </ul>
+          </details>
           <div class="account">
             <button
               class="account__trigger"

@@ -14,6 +14,7 @@ const form = ref(null)
 const attachmentPreview = ref(null)
 const bill = ref(null)
 const pending = ref([])
+const pendingInvoices = ref([])
 const error = ref('')
 const note = ref('')
 const submitting = ref(false)
@@ -28,6 +29,7 @@ const fields = reactive({
   amount: '',
   paymentMethod: '个人垫付',
   reason: '',
+  overageNote: '',
 })
 
 const today = ref(todayInShanghai())
@@ -68,6 +70,7 @@ function fill(next) {
   fields.amount = next?.amount == null ? '' : Number(next.amount).toFixed(2)
   fields.paymentMethod = next?.paymentMethod || '个人垫付'
   fields.reason = next?.reason || ''
+  fields.overageNote = next?.overageNote || ''
   savedFields.value = JSON.stringify(fields)
 }
 
@@ -77,6 +80,7 @@ async function load(id) {
   error.value = ''
   errorLoading.value = false
   pending.value = []
+  pendingInvoices.value = []
   bill.value = null
   fill(null)
   loading.value = Boolean(id)
@@ -103,6 +107,7 @@ function payload(submit) {
     amount: fields.amount.trim(),
     paymentMethod: fields.paymentMethod,
     reason: fields.reason.trim(),
+    overageNote: fields.overageNote.trim(),
     submit,
   }
 }
@@ -121,6 +126,7 @@ function addFiles(list) {
       continue
     }
     next.push(file)
+    pendingInvoices.value.push('')
   }
   pending.value = next
 }
@@ -155,8 +161,17 @@ async function save(submit) {
       const body = new FormData()
       body.append('file', pending.value[0])
       const attachment = await request(`/api/bills/${savedId}/attachments`, { method: 'POST', body })
+      const invoiceNo = pendingInvoices.value[0]?.trim()
+      if (invoiceNo) {
+        await request(`/api/bills/${savedId}/attachments/${attachment.id}/invoice`, {
+          method: 'PUT',
+          body: JSON.stringify({ invoiceNo }),
+        })
+        attachment.invoiceNo = invoiceNo
+      }
       bill.value.attachments.push(attachment)
       pending.value.shift()
+      pendingInvoices.value.shift()
     }
     if (submit && hasFiles) {
       bill.value = await request(`/api/bills/${savedId}/submit`, { method: 'POST' })
@@ -172,6 +187,18 @@ async function save(submit) {
   } finally {
     internalNavigation = false
     submitting.value = false
+  }
+}
+
+async function saveInvoice(file) {
+  if (!bill.value?.id || !canEdit.value) return
+  try {
+    await request(`/api/bills/${bill.value.id}/attachments/${file.id}/invoice`, {
+      method: 'PUT',
+      body: JSON.stringify({ invoiceNo: file.invoiceNo || '' }),
+    })
+  } catch (reason) {
+    error.value = reason.message || '发票号码保存失败'
   }
 }
 
@@ -285,6 +312,11 @@ watch(() => route.params.id, (id) => {
           <textarea id="reason" v-model="fields.reason" name="reason" required maxlength="200" enterkeyhint="done" data-error="reason-error"></textarea>
           <p id="reason-error" class="error-msg"><span role="img" aria-label="错误">!</span> 请填写事由。</p>
         </div>
+        <div class="field">
+          <label for="overage">超标说明</label>
+          <textarea id="overage" v-model="fields.overageNote" name="overage" maxlength="200" rows="3"></textarea>
+          <span class="hint">金额超过该类型限额时必填。未超标可以留空。</span>
+        </div>
       </fieldset>
       <div v-if="canEdit" class="actions">
         <button class="button" type="submit" :disabled="submitting">保存草稿</button>
@@ -306,6 +338,9 @@ watch(() => route.params.id, (id) => {
       <ul class="slips">
         <li v-for="file in bill?.attachments || []" :key="file.id">
           <p class="slips__kind"><span aria-hidden="true">附</span>{{ file.originalName }}</p>
+          <label class="field" :for="`invoice-${file.id}`">发票号码
+            <input :id="`invoice-${file.id}`" v-model="file.invoiceNo" type="text" maxlength="40" :readonly="!canEdit" @change="saveInvoice(file)">
+          </label>
           <div class="row-actions">
             <button class="button" type="button" :aria-label="`预览 ${file.originalName}`"
               @click="attachmentPreview?.openSaved(bill.id, file)">预览</button>
@@ -316,10 +351,13 @@ watch(() => route.params.id, (id) => {
         <li v-for="(file, index) in pending" :key="`${file.name}-${index}`">
           <p class="slips__kind"><span aria-hidden="true">新</span>{{ file.name }}</p>
           <p class="lede">保存账单时上传。{{ Math.ceil(file.size / 1024) }} KB。</p>
+          <label class="field" :for="`pending-invoice-${index}`">发票号码
+            <input :id="`pending-invoice-${index}`" v-model="pendingInvoices[index]" type="text" maxlength="40">
+          </label>
           <div class="row-actions">
             <button class="button" type="button" :aria-label="`预览 ${file.name}`"
               @click="attachmentPreview?.openLocal(file)">预览</button>
-            <button class="button" type="button" :disabled="submitting" @click="pending.splice(index, 1)">移除</button>
+            <button class="button" type="button" :disabled="submitting" @click="pending.splice(index, 1); pendingInvoices.splice(index, 1)">移除</button>
           </div>
         </li>
       </ul>

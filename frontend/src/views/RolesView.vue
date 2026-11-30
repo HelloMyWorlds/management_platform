@@ -1,7 +1,7 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { request } from '../api/http'
-import { PERMISSION_NAV } from '../constants'
+import { DEPARTMENTS, EXPENSE_TYPES, EXTRA_PERMISSIONS, PERMISSION_NAV } from '../constants'
 import { attachLightDismiss } from '../dialog'
 import { loadMe, session } from '../session'
 
@@ -15,13 +15,21 @@ const checked = ref([])
 const editingId = ref(null)
 const nameInput = ref(null)
 
+const permissionChoices = [...PERMISSION_NAV, ...EXTRA_PERMISSIONS]
+const rules = ref([])
+const policies = ref([])
+const ruleForm = reactive({ department: '', minAmount: '0', levels: '1' })
+const policyForm = reactive({ expenseType: '差旅', singleLimit: '', monthlyLimit: '', requireAttachment: false })
+
 function names(permissions) {
-  const labels = PERMISSION_NAV.filter((item) => permissions.includes(item.perm)).map((item) => item.label)
+  const labels = permissionChoices.filter((item) => permissions.includes(item.perm)).map((item) => item.label)
   return labels.length ? labels.join('、') : '未开放栏目'
 }
 
 async function load() {
   roles.value = await request('/api/roles')
+  rules.value = await request('/api/settings/approval-rules')
+  policies.value = await request('/api/settings/policies')
 }
 
 function openDialog(role) {
@@ -82,6 +90,36 @@ async function remove(role) {
   }
 }
 
+async function addRule() {
+  await request('/api/settings/approval-rules', {
+    method: 'POST',
+    body: JSON.stringify({
+      department: ruleForm.department,
+      minAmount: ruleForm.minAmount,
+      levels: Number(ruleForm.levels),
+    }),
+  })
+  rules.value = await request('/api/settings/approval-rules')
+}
+
+async function removeRule(rule) {
+  await request(`/api/settings/approval-rules/${rule.id}`, { method: 'DELETE' })
+  rules.value = rules.value.filter((item) => item.id !== rule.id)
+}
+
+async function savePolicy() {
+  await request('/api/settings/policies', {
+    method: 'POST',
+    body: JSON.stringify({
+      expenseType: policyForm.expenseType,
+      singleLimit: policyForm.singleLimit === '' ? null : policyForm.singleLimit,
+      monthlyLimit: policyForm.monthlyLimit === '' ? null : policyForm.monthlyLimit,
+      requireAttachment: policyForm.requireAttachment ? 1 : 0,
+    }),
+  })
+  policies.value = await request('/api/settings/policies')
+}
+
 onMounted(async () => {
   attachLightDismiss(dialog.value)
   try {
@@ -137,7 +175,7 @@ onMounted(async () => {
       <fieldset>
         <legend>栏目权限</legend>
         <div id="dialog-perms" class="choices">
-          <span v-for="item in PERMISSION_NAV" :key="item.perm" class="choice">
+          <span v-for="item in permissionChoices" :key="item.perm" class="choice">
             <input :id="`dialog-perm-${item.perm}`" v-model="checked" type="checkbox" :value="item.perm">
             <label :for="`dialog-perm-${item.perm}`">{{ item.label }}</label>
           </span>
@@ -151,4 +189,61 @@ onMounted(async () => {
     </form>
   </dialog>
   <p v-if="session.user" class="visually-hidden">当前角色 {{ session.user.roleName }}</p>
+  <section>
+    <h2>审批级数</h2>
+    <p class="lede">未配置时维持一级。部门留空表示全部部门。金额达到下限才适用，取匹配规则里最高级数，最多两级。</p>
+    <ul>
+      <li v-for="rule in rules" :key="rule.id">
+        {{ rule.department || '全部部门' }}，金额不低于 {{ rule.minAmount }}，{{ rule.levels }} 级
+        <button class="button" type="button" @click="removeRule(rule)">删除</button>
+      </li>
+    </ul>
+    <form class="filters" @submit.prevent="addRule">
+      <div class="field">
+        <label for="rule-dept">部门</label>
+        <select id="rule-dept" v-model="ruleForm.department">
+          <option value="">全部部门</option>
+          <option v-for="item in DEPARTMENTS" :key="item" :value="item">{{ item }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="rule-amount">金额下限</label>
+        <input id="rule-amount" v-model="ruleForm.minAmount" inputmode="decimal" required>
+      </div>
+      <div class="field">
+        <label for="rule-levels">级数</label>
+        <select id="rule-levels" v-model="ruleForm.levels">
+          <option value="1">1 级</option>
+          <option value="2">2 级</option>
+        </select>
+      </div>
+      <button class="button button--primary" type="submit">添加规则</button>
+    </form>
+  </section>
+  <section>
+    <h2>费用政策</h2>
+    <p class="lede">未配置的类型仍按现有规则。限额留空表示不限制。超标时提交人必须填写超标说明。</p>
+    <ul>
+      <li v-for="policy in policies" :key="policy.id">
+        {{ policy.expenseType }}，单笔 {{ policy.singleLimit ?? '不限' }}，月度 {{ policy.monthlyLimit ?? '不限' }}
+      </li>
+    </ul>
+    <form class="filters" @submit.prevent="savePolicy">
+      <div class="field">
+        <label for="policy-type">类型</label>
+        <select id="policy-type" v-model="policyForm.expenseType">
+          <option v-for="item in EXPENSE_TYPES" :key="item" :value="item">{{ item }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="policy-single">单笔限额</label>
+        <input id="policy-single" v-model="policyForm.singleLimit" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="policy-month">月度限额</label>
+        <input id="policy-month" v-model="policyForm.monthlyLimit" inputmode="decimal">
+      </div>
+      <button class="button button--primary" type="submit">保存政策</button>
+    </form>
+  </section>
 </template>

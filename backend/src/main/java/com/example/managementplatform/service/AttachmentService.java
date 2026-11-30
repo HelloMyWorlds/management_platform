@@ -197,9 +197,20 @@ public class AttachmentService {
         }
     }
 
+    public AttachmentView setInvoice(Long billId, Long attachmentId, String invoiceNo) {
+        BillAttachment attachment = requireOwned(billId, attachmentId);
+        String text = invoiceNo == null ? "" : invoiceNo.trim();
+        if (text.length() > 40) {
+            throw new BusinessException("发票号码不能超过 40 个字");
+        }
+        attachment.setInvoiceNo(text.isEmpty() ? null : text);
+        attachmentMapper.updateById(attachment);
+        return toView(attachment);
+    }
+
     public AttachmentView toView(BillAttachment attachment) {
         return new AttachmentView(attachment.getId(), attachment.getOriginalName(),
-                attachment.getSizeBytes() == null ? 0 : attachment.getSizeBytes());
+                attachment.getSizeBytes() == null ? 0 : attachment.getSizeBytes(), attachment.getInvoiceNo());
     }
 
     private void deleteQuietly(BillAttachment attachment) {

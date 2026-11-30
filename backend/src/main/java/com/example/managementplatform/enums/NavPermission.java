@@ -11,7 +11,8 @@ public enum NavPermission {
     REVIEW("review", "审核"),
     ENTRY("entry", "录入"),
     USERS("users", "用户"),
-    ROLES("roles", "权限");
+    ROLES("roles", "权限"),
+    PAY("pay", "支付");
 
     private final String code;
     private final String label;

@@ -1,5 +1,6 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { request } from '../api/http'
 import { exportBillRows } from '../api/billExport'
 import BillDetailDialog from '../components/BillDetailDialog.vue'
@@ -7,9 +8,13 @@ import { DEPARTMENTS, EXPENSE_TYPES, STATUS_CLASS, STATUS_MARK, STATUSES } from 
 import { formatDay, formatMoney, recentMonths } from '../format'
 import { hasPerm, session } from '../session'
 
+const route = useRoute()
+const router = useRouter()
 const months = ref([])
 const filters = reactive({
   month: '',
+  from: '',
+  to: '',
   type: '',
   status: '',
   department: '',
@@ -26,7 +31,9 @@ async function load() {
   const id = ++searchId
   error.value = ''
   const params = new URLSearchParams()
-  if (filters.month) params.set('month', filters.month)
+  if (filters.month && !filters.from) params.set('month', filters.month)
+  if (filters.from) params.set('from', filters.from)
+  if (filters.to) params.set('to', filters.to)
   if (filters.type) params.set('type', filters.type)
   if (filters.status) params.set('status', filters.status)
   if (filters.department) params.set('department', filters.department)
@@ -68,10 +75,46 @@ async function withdraw(bill) {
   }
 }
 
+function applyRouteQuery() {
+  const query = route.query
+  for (const key of ['month', 'from', 'to', 'type', 'status', 'department']) {
+    if (typeof query[key] === 'string') filters[key] = query[key]
+  }
+}
+
+function resetFilters() {
+  filters.month = months.value[0]?.value || ''
+  filters.from = ''
+  filters.to = ''
+  filters.type = ''
+  filters.status = ''
+  filters.department = ''
+  filters.keyword = ''
+  router.replace({ query: {} })
+  load()
+}
+
+async function voidBill(bill) {
+  if (!window.confirm(`确定作废 ${bill.billNo}？作废后不再计入已提交合计。`)) return
+  try {
+    await request(`/api/bills/${bill.id}/void`, { method: 'POST' })
+    note.value = `已作废 ${bill.billNo}。`
+    await load()
+  } catch (reason) {
+    note.value = reason.message || '作废失败'
+  }
+}
+
 onMounted(async () => {
   months.value = await recentMonths()
-  filters.month = months.value[0]?.value || ''
+  applyRouteQuery()
+  if (!filters.month && !filters.from) filters.month = months.value[0]?.value || ''
   await load()
+  if (route.query.open) detailDialog.value?.open(Number(route.query.open))
+})
+
+watch(() => route.query.open, (id) => {
+  if (id) detailDialog.value?.open(Number(id))
 })
 </script>
 
@@ -115,6 +158,14 @@ onMounted(async () => {
             <option v-for="item in DEPARTMENTS" :key="item" :value="item">{{ item }}</option>
           </select>
         </div>
+        <div class="field">
+          <label for="from">发生日起</label>
+          <input id="from" v-model="filters.from" name="from" type="date">
+        </div>
+        <div class="field">
+          <label for="to">发生日止</label>
+          <input id="to" v-model="filters.to" name="to" type="date">
+        </div>
         <div class="field field--search">
           <label for="keyword">关键字</label>
           <input
@@ -131,6 +182,7 @@ onMounted(async () => {
           >
         </div>
         <button class="button button--primary" type="submit">查询</button>
+        <button class="button" type="button" @click="resetFilters">恢复默认</button>
         <button class="button" type="button" :disabled="!page.items.length" @click="exportBillRows(page.items, '我的账单', appliedMonth)">导出 CSV</button>
       </fieldset>
     </form>
@@ -175,6 +227,7 @@ onMounted(async () => {
               <router-link v-if="bill.status === 'DRAFT' && hasPerm('entry')" class="button" :to="`/entry/${bill.id}`">编辑</router-link>
               <router-link v-if="bill.status === 'REJECTED' && hasPerm('entry')" class="button" :to="`/entry/${bill.id}`">修改并再次提交</router-link>
               <button v-if="bill.status === 'DRAFT' && hasPerm('entry')" class="button" type="button" @click="remove(bill)">删除</button>
+              <button v-if="bill.status === 'REJECTED'" class="button" type="button" @click="voidBill(bill)">作废</button>
               <button v-if="bill.status === 'PENDING' && hasPerm('entry')" class="button" type="button" @click="withdraw(bill)">撤回</button>
             </div>
           </td>

@@ -29,7 +29,7 @@ const router = createRouter({
           meta: { perm: 'stats', requires: 'review', title: '全员统计' },
         },
         { path: 'bills', name: 'bills', component: BillsView, meta: { perm: 'bills', title: '我的账单' } },
-        { path: 'review', name: 'review', component: ReviewView, meta: { perm: 'review', title: '审核' } },
+        { path: 'review', name: 'review', component: ReviewView, meta: { perm: 'review', anyOf: ['review', 'pay'], title: '审核' } },
         { path: 'entry/:id?', name: 'entry', component: EntryView, meta: { title: '录入' } },
         { path: 'users', name: 'users', component: UsersView, meta: { perm: 'users', title: '用户' } },
         { path: 'roles', name: 'roles', component: RolesView, meta: { perm: 'roles', title: '权限' } },

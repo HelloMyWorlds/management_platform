@@ -9,13 +9,16 @@ public final class StatsModels {
     private StatsModels() {
     }
 
-    public record MoneyCount(long count, BigDecimal amount) {
+    public record MoneyCount(long count, BigDecimal amount, BigDecimal average) {
+    }
+
+    public record Comparison(boolean available, BigDecimal amountChange, BigDecimal countChange, String empty) {
     }
 
     public record TrendPoint(String month, String label, BigDecimal amount) {
     }
 
-    public record DimensionItem(String name, BigDecimal amount, double share) {
+    public record DimensionItem(String name, BigDecimal amount, double share, long count) {
     }
 
     public record DimensionGroups(
@@ -23,6 +26,9 @@ public final class StatsModels {
             List<DimensionItem> department,
             List<DimensionItem> status,
             List<DimensionItem> person) {
+    }
+
+    public record AgingBucket(String label, long count, BigDecimal amount) {
     }
 
     public record StatsView(
@@ -35,7 +41,15 @@ public final class StatsModels {
             MoneyCount pending,
             MoneyCount paid,
             MoneyCount rejected,
+            MoneyCount inTransit,
+            MoneyCount submitted,
+            Comparison paidCompare,
+            Comparison transitCompare,
+            Comparison submittedCompare,
+            Comparison rejectedCompare,
             List<TrendPoint> trend,
-            DimensionGroups dimensions) {
+            DimensionGroups dimensions,
+            List<AgingBucket> aging,
+            List<DimensionItem> payments) {
     }
 }

@@ -49,16 +49,17 @@ public class BillController {
     @SaCheckPermission("bills")
     public BaseResp<BillPage> mine(@RequestParam(required = false) String month,
             @RequestParam(required = false) String type, @RequestParam(required = false) String status,
-            @RequestParam(required = false) String department, @RequestParam(required = false) String keyword) {
-        return BaseResp.success(billService.mine(month, type, status, department, keyword));
+            @RequestParam(required = false) String department, @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String from, @RequestParam(required = false) String to) {
+        return BaseResp.success(billService.mine(month, type, status, department, keyword, from, to));
     }
 
     @GetMapping("/review")
-    @SaCheckPermission("review")
     public BaseResp<List<BillView>> review(@RequestParam(required = false) String month,
             @RequestParam(required = false) String type, @RequestParam(required = false) String status,
-            @RequestParam(required = false) String department, @RequestParam(required = false) String keyword) {
-        return BaseResp.success(billService.review(month, type, status, department, keyword));
+            @RequestParam(required = false) String department, @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String from, @RequestParam(required = false) String to) {
+        return BaseResp.success(billService.review(month, type, status, department, keyword, from, to));
     }
 
     @GetMapping("/{id:\\d+}")
@@ -110,9 +111,14 @@ public class BillController {
     }
 
     @PostMapping("/{id:\\d+}/pay")
-    @SaCheckPermission("review")
+    @SaCheckPermission("pay")
     public BaseResp<BillView> pay(@PathVariable Long id) {
         return BaseResp.success(billService.pay(id));
+    }
+
+    @PostMapping("/{id:\\d+}/void")
+    public BaseResp<BillView> voidBill(@PathVariable Long id) {
+        return BaseResp.success(billService.voidBill(id));
     }
 
     @PostMapping("/{id:\\d+}/attachments")
@@ -121,6 +127,14 @@ public class BillController {
     public BaseResp<AttachmentView> upload(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
         billService.requireEditable(id);
         return BaseResp.success(attachmentService.store(id, file));
+    }
+
+    @PutMapping("/{id:\\d+}/attachments/{attachmentId:\\d+}/invoice")
+    @SaCheckPermission("entry")
+    public BaseResp<AttachmentView> invoice(@PathVariable Long id, @PathVariable Long attachmentId,
+            @RequestBody java.util.Map<String, String> body) {
+        billService.requireEditable(id);
+        return BaseResp.success(attachmentService.setInvoice(id, attachmentId, body.get("invoiceNo")));
     }
 
     @GetMapping("/{id:\\d+}/attachments/{attachmentId:\\d+}")

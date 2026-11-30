@@ -74,6 +74,7 @@ onBeforeUnmount(reset)
         <dt>状态</dt>
         <dd><span class="status" :class="STATUS_CLASS[detail.status]"><span aria-hidden="true">{{ STATUS_MARK[detail.status] }}</span>{{ detail.statusLabel }}</span></dd>
       </div>
+      <div v-if="detail.overageNote"><dt>超标说明</dt><dd>{{ detail.overageNote }}</dd></div>
       <div v-if="detail.status === 'REJECTED'"><dt>驳回说明</dt><dd>{{ detail.rejectReason || '原单未填写驳回说明' }}</dd></div>
       <div><dt>提交时间</dt><dd>{{ detail.submittedAt ? formatDateTime(detail.submittedAt) : '未提交' }}</dd></div>
       <div v-if="detail.reviewedAt"><dt>审核</dt><dd>{{ detail.reviewerName || '未知' }}，{{ formatDateTime(detail.reviewedAt) }}</dd></div>
@@ -83,7 +84,7 @@ onBeforeUnmount(reset)
         <dd>
           <ul v-if="detail.attachments?.length" class="attachment-list">
             <li v-for="file in detail.attachments" :key="file.id">
-              <span>{{ file.originalName }}</span>
+              <span>{{ file.originalName }}<template v-if="file.invoiceNo"> · 发票 {{ file.invoiceNo }}</template></span>
               <span class="row-actions">
                 <button class="button" type="button" :aria-label="`预览 ${file.originalName}`" @click="attachmentPreview?.openSaved(detail.id, file)">预览</button>
                 <button class="button" type="button" :aria-label="`下载 ${file.originalName}`" @click="download(file)">下载</button>

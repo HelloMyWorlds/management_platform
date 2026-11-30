@@ -28,20 +28,22 @@ public class StatsController {
     @GetMapping
     @SaCheckPermission("stats")
     public BaseResp<StatsView> current(@RequestParam(required = false) String month,
-            @RequestParam(required = false) String scope) {
-        return BaseResp.success(statsService.current(month, scope));
+            @RequestParam(required = false) String scope, @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
+        return BaseResp.success(statsService.current(month, scope, from, to));
     }
 
     @GetMapping("/export")
     @SaCheckPermission("stats")
     public ResponseEntity<byte[]> export(@RequestParam(required = false) String month,
-            @RequestParam(required = false) String scope) {
+            @RequestParam(required = false) String scope, @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
         ContentDisposition disposition = ContentDisposition.attachment()
                 .filename("bills.csv", StandardCharsets.UTF_8)
                 .build();
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
-                .body(statsService.export(month, scope));
+                .body(statsService.export(month, scope, from, to));
     }
 }

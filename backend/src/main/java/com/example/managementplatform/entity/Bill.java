@@ -34,6 +34,10 @@ public class Bill {
     private Long paidBy;
     /** 支付时的操作人姓名快照。 */
     private String payerName;
+    /** 已完成的审批级数。未完成全部级次时状态仍是待审核。 */
+    private Integer approvalLevel;
+    /** 超过类型限额时提交人填写的说明。 */
+    private String overageNote;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -195,6 +199,22 @@ public class Bill {
 
     public void setPayerName(String payerName) {
         this.payerName = payerName;
+    }
+
+    public Integer getApprovalLevel() {
+        return approvalLevel;
+    }
+
+    public void setApprovalLevel(Integer approvalLevel) {
+        this.approvalLevel = approvalLevel;
+    }
+
+    public String getOverageNote() {
+        return overageNote;
+    }
+
+    public void setOverageNote(String overageNote) {
+        this.overageNote = overageNote;
     }
 
     public LocalDateTime getCreatedAt() {

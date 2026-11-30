@@ -10,9 +10,9 @@ function cell(value) {
 
 export function exportBillRows(rows, title, month) {
   const records = rows.map((bill) => [
-    bill.billNo, bill.title, bill.applicantName, bill.department, bill.expenseType,
-    bill.amount, bill.statusLabel, bill.occurredOn,
+    bill.billNo, bill.applicantName, bill.department, bill.expenseType, bill.amount, bill.occurredOn,
+    bill.statusLabel, bill.reviewerName, bill.reviewedAt, bill.payerName, bill.paidAt, bill.paymentMethod,
   ].map(cell).join(','))
-  const csv = '\uFEFF单号,标题,报销人,部门,类型,金额,状态,发生日期\r\n' + records.join('\r\n')
+  const csv = '\uFEFF单号,报销人,部门,类型,金额,发生日,状态,审核人,审核时间,支付人,支付时间,支付方式\r\n' + records.join('\r\n')
   saveFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${title}-${month || '全部'}.csv`)
 }

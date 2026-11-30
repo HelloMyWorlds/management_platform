@@ -23,14 +23,15 @@ public final class BillModels {
             @NotNull(message = "请填写金额") @DecimalMin(value = "0.01", message = "金额至少为 0.01 元")
             @Digits(integer = 10, fraction = 2, message = "金额最多保留两位小数") BigDecimal amount,
             @NotBlank(message = "请选择支付方式") String paymentMethod,
-            @NotBlank(message = "请填写事由") @Size(max = 200, message = "事由不能超过 200 个字") String reason,
+            @NotBlank(message = "请填写事由")             @Size(max = 200, message = "事由不能超过 200 个字") String reason,
+            @Size(max = 200, message = "超标说明不能超过 200 个字") String overageNote,
             boolean submit) {
     }
 
     public record RejectRequest(@Size(max = 200, message = "驳回说明不能超过 200 个字") String reason) {
     }
 
-    public record AttachmentView(Long id, String originalName, long sizeBytes) {
+    public record AttachmentView(Long id, String originalName, long sizeBytes, String invoiceNo) {
     }
 
     public record BillView(
@@ -53,6 +54,8 @@ public final class BillModels {
             String reviewerName,
             LocalDateTime paidAt,
             String payerName,
+            String overageNote,
+            Integer approvalLevel,
             List<AttachmentView> attachments) {
     }
 

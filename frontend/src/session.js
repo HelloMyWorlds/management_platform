@@ -10,8 +10,9 @@ export function hasPerm(code) {
   return !!session.user?.permissions?.includes(code)
 }
 
-export function canAccessPage({ perm, requires }) {
-  return (!perm || hasPerm(perm)) && (!requires || hasPerm(requires))
+export function canAccessPage({ perm, requires, anyOf }) {
+  const allowed = anyOf?.length ? anyOf.some(hasPerm) : !perm || hasPerm(perm)
+  return allowed && (!requires || hasPerm(requires))
 }
 
 export function homePath() {

@@ -9,7 +9,8 @@ public enum BillStatus {
     PENDING("待审核"),
     APPROVED("已通过"),
     REJECTED("已驳回"),
-    PAID("已支付");
+    PAID("已支付"),
+    VOIDED("已作废");
 
     private final String label;
 

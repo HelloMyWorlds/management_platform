@@ -1,23 +1,30 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { downloadFile, request } from '../api/http'
 import { exportBillRows } from '../api/billExport'
+import AttachmentPreviewDialog from '../components/AttachmentPreviewDialog.vue'
 import BillDetailDialog from '../components/BillDetailDialog.vue'
 import { DEPARTMENTS, EXPENSE_TYPES, STATUS_CLASS, STATUS_MARK } from '../constants'
 import { attachLightDismiss } from '../dialog'
 import { formatDay, formatMoney, recentMonths } from '../format'
-import { session } from '../session'
+import { hasPerm, session } from '../session'
 
+const route = useRoute()
+const router = useRouter()
 const reviewStatuses = [
   { value: '', label: '全部' },
   { value: 'PENDING', label: '待审核' },
   { value: 'APPROVED', label: '已通过' },
   { value: 'REJECTED', label: '已驳回' },
   { value: 'PAID', label: '已支付' },
+  { value: 'VOIDED', label: '已作废' },
 ]
 const months = ref([])
 const filters = reactive({
   month: '',
+  from: '',
+  to: '',
   type: '',
   status: 'PENDING',
   department: '',
@@ -31,18 +38,35 @@ const error = ref('')
 const note = ref('')
 const dialog = ref(null)
 const detailDialog = ref(null)
+const attachmentPreview = ref(null)
 const rejectReason = ref('')
 const rejecting = ref(null)
 const rejectError = ref('')
 
 const appliedLabel = computed(() => reviewStatuses.find((item) => item.value === appliedStatus.value)?.label || '全部')
 const sessionUserId = computed(() => session.user?.id)
+const canReview = computed(() => hasPerm('review'))
+const canPay = computed(() => hasPerm('pay'))
+const canVoid = computed(() => hasPerm('roles'))
+
+function applyRouteQuery() {
+  const query = route.query
+  const keys = ['month', 'from', 'to', 'type', 'status', 'department']
+  const hasQuery = keys.some((key) => typeof query[key] === 'string')
+  if (!hasQuery) return
+  for (const key of keys) {
+    if (typeof query[key] === 'string') filters[key] = query[key]
+  }
+  if (typeof query.status !== 'string') filters.status = ''
+}
 
 async function load() {
   const id = ++searchId
   error.value = ''
   const params = new URLSearchParams()
-  if (filters.month) params.set('month', filters.month)
+  if (filters.month && !filters.from) params.set('month', filters.month)
+  if (filters.from) params.set('from', filters.from)
+  if (filters.to) params.set('to', filters.to)
   if (filters.type) params.set('type', filters.type)
   if (filters.status) params.set('status', filters.status)
   if (filters.department) params.set('department', filters.department)
@@ -122,11 +146,38 @@ async function download(bill, file) {
   }
 }
 
+function resetFilters() {
+  filters.month = months.value[0]?.value || ''
+  filters.type = ''
+  filters.status = 'PENDING'
+  filters.department = ''
+  filters.keyword = ''
+  router.replace({ query: {} })
+  load()
+}
+
+async function voidBill(bill) {
+  if (!window.confirm(`确定作废 ${bill.billNo}？作废后不再计入已提交合计。`)) return
+  try {
+    await request(`/api/bills/${bill.id}/void`, { method: 'POST' })
+    note.value = `已作废 ${bill.billNo}。`
+    await load()
+  } catch (err) {
+    error.value = err.message
+  }
+}
+
 onMounted(async () => {
   attachLightDismiss(dialog.value)
   months.value = await recentMonths()
-  filters.month = months.value[0]?.value || ''
+  applyRouteQuery()
+  if (!filters.month) filters.month = months.value[0]?.value || ''
   await load()
+  if (route.query.open) detailDialog.value?.open(Number(route.query.open))
+})
+
+watch(() => route.query.open, (id) => {
+  if (id) detailDialog.value?.open(Number(id))
 })
 </script>
 
@@ -184,6 +235,7 @@ onMounted(async () => {
           >
         </div>
         <button class="button button--primary" type="submit">查询</button>
+        <button class="button" type="button" @click="resetFilters">恢复默认</button>
         <button class="button" type="button" :disabled="!bills.length" @click="exportBillRows(bills, '审核账单', appliedMonth)">导出 CSV</button>
       </fieldset>
     </form>
@@ -224,18 +276,23 @@ onMounted(async () => {
           <td><time :datetime="bill.occurredOn">{{ formatDay(bill.occurredOn) }}</time></td>
           <td>
             <template v-if="bill.attachments?.length">
-              <button v-for="file in bill.attachments" :key="file.id" class="button attachment-download" type="button" :aria-label="`下载 ${file.originalName}`" @click="download(bill, file)">{{ file.originalName }}</button>
+              <span v-for="file in bill.attachments" :key="file.id" class="attachment-download">
+                {{ file.originalName }}
+                <button class="button" type="button" @click="attachmentPreview?.openSaved(bill.id, file)">预览</button>
+                <button class="button" type="button" :aria-label="`下载 ${file.originalName}`" @click="download(bill, file)">下载</button>
+              </span>
             </template>
             <span v-else>无</span>
           </td>
           <td>
             <div class="row-actions">
               <button class="button" type="button" @click="openDetail(bill)">详情</button>
-              <template v-if="bill.userId !== sessionUserId && bill.status === 'PENDING'">
+              <template v-if="canReview && bill.userId !== sessionUserId && bill.status === 'PENDING'">
                 <button class="button button--primary" type="button" @click="approve(bill)">通过</button>
                 <button class="button" type="button" @click="openReject(bill)">驳回</button>
               </template>
-              <button v-else-if="bill.userId !== sessionUserId && bill.status === 'APPROVED'" class="button button--primary" type="button" @click="pay(bill)">标记已支付</button>
+              <button v-else-if="canPay && bill.userId !== sessionUserId && bill.status === 'APPROVED'" class="button button--primary" type="button" @click="pay(bill)">标记已支付</button>
+              <button v-if="canVoid && bill.status === 'REJECTED'" class="button" type="button" @click="voidBill(bill)">作废</button>
             </div>
           </td>
         </tr>
@@ -260,4 +317,5 @@ onMounted(async () => {
     </form>
   </dialog>
   <BillDetailDialog ref="detailDialog" />
+  <AttachmentPreviewDialog ref="attachmentPreview" />
 </template>

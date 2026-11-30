@@ -16,6 +16,8 @@ public class BillAttachment {
     private String storedName;
     private String contentType;
     private Long sizeBytes;
+    /** 发票号码，用于提交时查重。 */
+    private String invoiceNo;
     private LocalDateTime createdAt;
 
     public Long getId() {
@@ -64,6 +66,14 @@ public class BillAttachment {
 
     public void setSizeBytes(Long sizeBytes) {
         this.sizeBytes = sizeBytes;
+    }
+
+    public String getInvoiceNo() {
+        return invoiceNo;
+    }
+
+    public void setInvoiceNo(String invoiceNo) {
+        this.invoiceNo = invoiceNo;
     }
 
     public LocalDateTime getCreatedAt() {

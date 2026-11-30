@@ -7,12 +7,17 @@ export const PERMISSION_NAV = [
   { perm: 'roles', label: '权限', to: '/roles' },
 ]
 
+export const EXTRA_PERMISSIONS = [
+  { perm: 'pay', label: '支付' },
+]
+
 const [stats, ...otherPages] = PERMISSION_NAV
 
 export const NAV = [
   { ...stats, label: '我的统计' },
   { ...stats, label: '全员统计', to: '/stats/company', requires: 'review' },
-  ...otherPages,
+  { perm: 'review', label: '审核', to: '/review', anyOf: ['review', 'pay'] },
+  ...otherPages.filter((item) => item.perm !== 'review'),
 ]
 
 export const DENY = {
@@ -34,6 +39,7 @@ export const STATUSES = [
   { value: 'APPROVED', label: '已通过' },
   { value: 'REJECTED', label: '已驳回' },
   { value: 'PAID', label: '已支付' },
+  { value: 'VOIDED', label: '已作废' },
 ]
 
 export const STATUS_MARK = {
@@ -42,6 +48,7 @@ export const STATUS_MARK = {
   APPROVED: '◇',
   REJECTED: '×',
   PAID: '✓',
+  VOIDED: '—',
 }
 
 export const STATUS_CLASS = {
@@ -50,4 +57,5 @@ export const STATUS_CLASS = {
   APPROVED: 'status--approved',
   REJECTED: 'status--rejected',
   PAID: 'status--paid',
+  VOIDED: 'status--draft',
 }
