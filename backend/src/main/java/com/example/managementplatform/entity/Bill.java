@@ -38,6 +38,10 @@ public class Bill {
     private Integer approvalLevel;
     /** 超过类型限额时提交人填写的说明。 */
     private String overageNote;
+    /** 这张账单的主发票号码。提交时必填。 */
+    private String invoiceNo;
+    /** 替票金额。没有替票时为空，不并入实际费用。 */
+    private BigDecimal substituteAmount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -215,6 +219,22 @@ public class Bill {
 
     public void setOverageNote(String overageNote) {
         this.overageNote = overageNote;
+    }
+
+    public String getInvoiceNo() {
+        return invoiceNo;
+    }
+
+    public void setInvoiceNo(String invoiceNo) {
+        this.invoiceNo = invoiceNo;
+    }
+
+    public BigDecimal getSubstituteAmount() {
+        return substituteAmount;
+    }
+
+    public void setSubstituteAmount(BigDecimal substituteAmount) {
+        this.substituteAmount = substituteAmount;
     }
 
     public LocalDateTime getCreatedAt() {

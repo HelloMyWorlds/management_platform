@@ -69,7 +69,7 @@ public class BillService {
         }
         List<Bill> bills = billMapper.selectList(query);
         BigDecimal total = bills.stream().map(Bill::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new BillPage(bills.size(), total, toViews(bills, false));
+        return new BillPage(bills.size(), total, toViews(bills, true));
     }
 
     public List<BillView> review(String month, String type, String status, String department, String keyword, String from, String to) {
@@ -131,6 +131,8 @@ public class BillService {
                 .set(Bill::getExpenseType, bill.getExpenseType())
                 .set(Bill::getOccurredOn, bill.getOccurredOn())
                 .set(Bill::getAmount, bill.getAmount())
+                .set(Bill::getSubstituteAmount, bill.getSubstituteAmount())
+                .set(Bill::getInvoiceNo, bill.getInvoiceNo())
                 .set(Bill::getPaymentMethod, bill.getPaymentMethod())
                 .set(Bill::getReason, bill.getReason())
                 .set(Bill::getOverageNote, bill.getOverageNote())
@@ -368,10 +370,13 @@ public class BillService {
         bill.setExpenseType(request.expenseType());
         bill.setOccurredOn(request.occurredOn());
         bill.setAmount(request.amount().setScale(2, RoundingMode.HALF_UP));
+        bill.setSubstituteAmount(request.substituteAmount() == null ? null : request.substituteAmount().setScale(2, RoundingMode.HALF_UP));
         bill.setPaymentMethod(request.paymentMethod());
         bill.setReason(reason);
         String overage = request.overageNote() == null ? "" : request.overageNote().trim();
         bill.setOverageNote(overage.isEmpty() ? null : overage);
+        String invoiceNo = request.invoiceNo() == null ? "" : request.invoiceNo().trim();
+        bill.setInvoiceNo(invoiceNo.isEmpty() ? null : invoiceNo);
     }
 
     private void validateOccurredOn(LocalDate occurredOn) {
@@ -474,7 +479,8 @@ public class BillService {
                 bill.getPaymentMethod(), bill.getReason(), bill.getStatus(), label, bill.getRejectReason(),
                 bill.getSubmittedAt(), bill.getReviewedAt(), actorName(bill.getReviewerName(), bill.getReviewedBy(), names),
                 bill.getPaidAt(), actorName(bill.getPayerName(), bill.getPaidBy(), names),
-                bill.getOverageNote(), bill.getApprovalLevel() == null ? 0 : bill.getApprovalLevel(), attachments);
+                bill.getOverageNote(), bill.getApprovalLevel() == null ? 0 : bill.getApprovalLevel(),
+                bill.getInvoiceNo(), bill.getSubstituteAmount(), attachments);
     }
 
     /** 旧账单没有姓名快照时，按历史记录中的用户 ID 查询当前姓名。 */

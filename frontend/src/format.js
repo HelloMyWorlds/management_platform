@@ -15,6 +15,28 @@ export function formatMoney(value) {
   return `¥${text}`
 }
 
+export function formatMoneyOrDash(value) {
+  if (value == null || value === '') return '-'
+  return formatMoneyExact(value)
+}
+
+export function formatMoneyExact(value) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return '¥0.00'
+  return `¥${new Intl.NumberFormat('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(number)}`
+}
+
+export function formatFileSize(bytes) {
+  const size = Number(bytes)
+  if (!Number.isFinite(size) || size < 0) return ''
+  if (size < 1024) return `${Math.round(size)} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(size < 10 * 1024 ? 1 : 0)} KB`
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`
+}
+
 export function formatDateTime(value) {
   if (!value) return ''
   const text = String(value).replace(' ', 'T').slice(0, 19)

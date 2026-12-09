@@ -83,7 +83,7 @@ public class StatsService {
                 group(monthBills, bill -> BillStatus.fromCode(bill.getStatus()).map(BillStatus::label).orElse(bill.getStatus()), total),
                 company ? group(monthBills, Bill::getApplicantName, total) : List.of());
         String lede = (company ? companyLede(monthBills) : personalLede(monthBills))
-                + " 已入账只计已支付。已提交合计含在途和已驳回，不含待提交和已作废。按费用发生日汇总。";
+                + " 已入账只计已支付。已提交合计含在途和已驳回，不含待提交和已作废。替票费用单独合计，不并入实际费用。按费用发生日汇总。";
         return new StatsView(company ? "company" : "mine", monthLabel, title, total, monthBills.size(), lede,
                 pending, paid, rejected, inTransit, submitted,
                 compare(paid, countOf(previousBills, BillStatus.PAID), previousAny && singleMonth),
@@ -93,7 +93,8 @@ public class StatsService {
                 compare(rejected, countOf(previousBills, BillStatus.REJECTED), previousAny && singleMonth),
                 trend(period.anchor(), history), dimensions,
                 company ? aging(monthBills) : List.of(),
-                company ? group(monthBills, Bill::getPaymentMethod, total) : List.of());
+                company ? group(monthBills, Bill::getPaymentMethod, total) : List.of(),
+                substituteOf(monthBills));
     }
 
     public byte[] export(String month, String scope, String from, String to) {
@@ -101,13 +102,15 @@ public class StatsService {
         long userId = StpUtil.getLoginIdAsLong();
         Period period = periodOf(month, from, to);
         List<Bill> bills = loadRange(period.start(), period.end(), company ? null : userId);
-        StringBuilder csv = new StringBuilder("\uFEFF单号,报销人,部门,类型,金额,发生日,状态,审核人,审核时间,支付人,支付时间,支付方式\n");
+        StringBuilder csv = new StringBuilder("\uFEFF单号,报销人,部门,类型,实际费用,替票费用,发票号码,发生日,状态,审核人,审核时间,支付人,支付时间,支付方式\n");
         for (Bill bill : bills) {
             csv.append(csvCell(bill.getBillNo())).append(',')
                     .append(csvCell(bill.getApplicantName())).append(',')
                     .append(csvCell(bill.getDepartment())).append(',')
                     .append(csvCell(bill.getExpenseType())).append(',')
                     .append(bill.getAmount().toPlainString()).append(',')
+                    .append(bill.getSubstituteAmount() == null ? "" : bill.getSubstituteAmount().toPlainString()).append(',')
+                    .append(csvCell(bill.getInvoiceNo())).append(',')
                     .append(bill.getOccurredOn()).append(',')
                     .append(csvCell(BillStatus.fromCode(bill.getStatus()).map(BillStatus::label).orElse(bill.getStatus()))).append(',')
                     .append(csvCell(bill.getReviewerName())).append(',')
@@ -287,6 +290,13 @@ public class StatsService {
 
     private MoneyCount countOf(List<Bill> bills, BillStatus status) {
         return money(bills.stream().filter(bill -> status.name().equals(bill.getStatus())).toList());
+    }
+
+    private MoneyCount substituteOf(List<Bill> bills) {
+        List<Bill> filled = bills.stream().filter(bill -> bill.getSubstituteAmount() != null).toList();
+        BigDecimal amount = filled.stream().map(Bill::getSubstituteAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal average = filled.isEmpty() ? null : amount.divide(BigDecimal.valueOf(filled.size()), 2, RoundingMode.HALF_UP);
+        return new MoneyCount(filled.size(), amount, average);
     }
 
     private MoneyCount money(List<Bill> bills) {

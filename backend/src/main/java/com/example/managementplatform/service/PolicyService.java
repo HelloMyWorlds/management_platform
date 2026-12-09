@@ -42,29 +42,21 @@ public class PolicyService {
             throw new BusinessException(requireFile ? "该费用类型提交前必须上传附件" : "提交前请先上传发票或收据");
         }
         Set<String> numbers = new HashSet<>();
+        String primary = bill.getInvoiceNo() == null ? "" : bill.getInvoiceNo().trim();
+        if (primary.isEmpty()) {
+            throw new BusinessException("提交前请填写发票号码");
+        }
+        numbers.add(primary);
+        rejectReusedInvoice(primary, bill);
         for (BillAttachment file : files) {
             String number = file.getInvoiceNo() == null ? "" : file.getInvoiceNo().trim();
-            if (number.isEmpty()) {
+            if (number.isEmpty() || number.equals(primary)) {
                 continue;
             }
             if (!numbers.add(number)) {
                 throw new BusinessException("同一张账单里的发票号码不能重复");
             }
-            List<BillAttachment> same = attachmentMapper.selectList(new LambdaQueryWrapper<BillAttachment>()
-                    .eq(BillAttachment::getInvoiceNo, number));
-            for (BillAttachment otherFile : same) {
-                if (otherFile.getBillId().equals(bill.getId())) {
-                    continue;
-                }
-                Bill other = billMapper.selectById(otherFile.getBillId());
-                if (other != null && !BillStatus.DRAFT.name().equals(other.getStatus())
-                        && !BillStatus.VOIDED.name().equals(other.getStatus())) {
-                    throw new BusinessException("发票号码 " + number + " 已在其他有效报销单中使用");
-                }
-            }
-        }
-        if (numbers.isEmpty()) {
-            throw new BusinessException("提交前请填写发票号码");
+            rejectReusedInvoice(number, bill);
         }
         if (policy == null) {
             return;
@@ -91,6 +83,28 @@ public class PolicyService {
         }
         if (over && (bill.getOverageNote() == null || bill.getOverageNote().isBlank())) {
             throw new BusinessException("超过该类型限额，请填写超标说明后再提交");
+        }
+    }
+
+    private void rejectReusedInvoice(String number, Bill bill) {
+        List<Bill> sameBills = billMapper.selectList(new LambdaQueryWrapper<Bill>()
+                .eq(Bill::getInvoiceNo, number)
+                .ne(Bill::getId, bill.getId())
+                .notIn(Bill::getStatus, List.of(BillStatus.DRAFT.name(), BillStatus.VOIDED.name())));
+        if (!sameBills.isEmpty()) {
+            throw new BusinessException("发票号码 " + number + " 已在其他有效报销单中使用");
+        }
+        List<BillAttachment> sameFiles = attachmentMapper.selectList(new LambdaQueryWrapper<BillAttachment>()
+                .eq(BillAttachment::getInvoiceNo, number));
+        for (BillAttachment otherFile : sameFiles) {
+            if (otherFile.getBillId().equals(bill.getId())) {
+                continue;
+            }
+            Bill other = billMapper.selectById(otherFile.getBillId());
+            if (other != null && !BillStatus.DRAFT.name().equals(other.getStatus())
+                    && !BillStatus.VOIDED.name().equals(other.getStatus())) {
+                throw new BusinessException("发票号码 " + number + " 已在其他有效报销单中使用");
+            }
         }
     }
 

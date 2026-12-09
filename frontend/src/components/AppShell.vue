@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { DENY, NAV } from '../constants'
 import { request } from '../api/http'
 import { canAccessPage, hasPerm, logout, session } from '../session'
+import ToastRegion from './ToastRegion.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -30,8 +31,10 @@ const denyText = computed(() => {
 
 const who = computed(() => {
   if (!session.user) return ''
-  if (session.user.name === session.user.roleName) return session.user.name
-  return `${session.user.name} · ${session.user.roleName}`
+  const name = session.user.name || ''
+  const roleName = session.user.roleName || ''
+  if (!roleName || name === roleName) return `${name} 的账单`
+  return `${name} · ${roleName}`
 })
 
 function current(item) {
@@ -168,6 +171,7 @@ onUnmounted(() => {
         <p v-if="denied" role="status">{{ denyText }}</p>
         <router-view v-else />
       </main>
+      <ToastRegion />
     </div>
   </div>
 </template>

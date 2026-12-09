@@ -5,10 +5,14 @@ import { downloadFile, request } from '../api/http'
 import { exportBillRows } from '../api/billExport'
 import AttachmentPreviewDialog from '../components/AttachmentPreviewDialog.vue'
 import BillDetailDialog from '../components/BillDetailDialog.vue'
+import BillEntryDialog from '../components/BillEntryDialog.vue'
+import FilterSummary from '../components/FilterSummary.vue'
 import { DEPARTMENTS, EXPENSE_TYPES, STATUS_CLASS, STATUS_MARK } from '../constants'
 import { attachLightDismiss } from '../dialog'
-import { formatDay, formatMoney, recentMonths } from '../format'
+import { formatDay, formatMoneyExact, formatMoneyOrDash, recentMonths } from '../format'
+import { filterEcho, invoiceLabel } from '../listFilters'
 import { hasPerm, session } from '../session'
+import { copyText, notify } from '../toast'
 
 const route = useRoute()
 const router = useRouter()
@@ -30,20 +34,39 @@ const filters = reactive({
   department: '',
   keyword: '',
 })
-const appliedStatus = ref('PENDING')
+const applied = reactive({
+  month: '',
+  from: '',
+  to: '',
+  type: '',
+  status: 'PENDING',
+  department: '',
+  keyword: '',
+})
 const bills = ref([])
-const appliedMonth = ref('')
 let searchId = 0
 const error = ref('')
 const note = ref('')
 const dialog = ref(null)
 const detailDialog = ref(null)
+const entryDialog = ref(null)
 const attachmentPreview = ref(null)
 const rejectReason = ref('')
 const rejecting = ref(null)
 const rejectError = ref('')
+const rejectBusy = ref(false)
+const busyKey = ref('')
 
-const appliedLabel = computed(() => reviewStatuses.find((item) => item.value === appliedStatus.value)?.label || '全部')
+const echo = computed(() => filterEcho({
+  months: months.value,
+  month: applied.month,
+  from: applied.from,
+  to: applied.to,
+  statusLabel: reviewStatuses.find((item) => item.value === applied.status)?.label || '全部',
+  type: applied.type,
+  department: applied.department,
+  keyword: applied.keyword,
+}))
 const sessionUserId = computed(() => session.user?.id)
 const canReview = computed(() => hasPerm('review'))
 const canPay = computed(() => hasPerm('pay'))
@@ -71,28 +94,53 @@ async function load() {
   if (filters.status) params.set('status', filters.status)
   if (filters.department) params.set('department', filters.department)
   if (filters.keyword.trim()) params.set('keyword', filters.keyword.trim())
-  const requested = filters.status
+  const requested = {
+    month: filters.month,
+    from: filters.from,
+    to: filters.to,
+    type: filters.type,
+    status: filters.status,
+    department: filters.department,
+    keyword: filters.keyword.trim(),
+  }
   try {
     const rows = await request(`/api/bills/review?${params.toString()}`)
     if (id !== searchId) return
     bills.value = rows
-    appliedMonth.value = params.get('month') || ''
-    appliedStatus.value = requested
+    Object.assign(applied, requested)
   } catch (reason) {
     if (id === searchId) error.value = reason.message || '审核列表加载失败'
   }
 }
 
-async function approve(bill) {
-  if (!window.confirm(`确定通过 ${bill.billNo}？`)) return
+function report(message, tone = 'ok') {
+  note.value = message
+  notify(message, tone)
+}
+
+async function run(key, work) {
+  if (busyKey.value) return
+  busyKey.value = key
   note.value = ''
   try {
-    await request(`/api/bills/${bill.id}/approve`, { method: 'POST' })
-    note.value = `已通过 ${bill.billNo}。`
-    await load()
-  } catch (reason) {
-    note.value = reason.message || '通过失败'
+    await work()
+  } finally {
+    busyKey.value = ''
   }
+}
+
+async function approve(bill) {
+  if (busyKey.value) return
+  if (!window.confirm(`确定通过 ${bill.billNo}？`)) return
+  await run(`approve-${bill.id}`, async () => {
+    try {
+      await request(`/api/bills/${bill.id}/approve`, { method: 'POST' })
+      report(`已通过 ${bill.billNo}`)
+      await load()
+    } catch (reason) {
+      report(reason.message || '通过失败', 'err')
+    }
+  })
 }
 
 function openReject(bill) {
@@ -104,33 +152,50 @@ function openReject(bill) {
   dialog.value?.querySelector('textarea')?.focus()
 }
 
+function blockNativeValidity() {}
+
+function onRejectCancel(event) {
+  if (rejectBusy.value) event.preventDefault()
+}
+
 async function reject(event) {
   event.preventDefault()
-  if (!event.target.reportValidity() || !rejecting.value) return
+  if (rejectBusy.value || !event.target.reportValidity() || !rejecting.value) return
   note.value = ''
+  rejectBusy.value = true
+  const billNo = rejecting.value.billNo
   try {
     await request(`/api/bills/${rejecting.value.id}/reject`, {
       method: 'POST',
       body: JSON.stringify({ reason: rejectReason.value.trim() }),
     })
-    note.value = `已驳回 ${rejecting.value.billNo}。`
     dialog.value?.close()
+    report(`已驳回 ${billNo}`)
     await load()
   } catch (reason) {
     rejectError.value = reason.message || '驳回失败'
+  } finally {
+    rejectBusy.value = false
   }
 }
 
 async function pay(bill) {
+  if (busyKey.value) return
   if (!window.confirm(`确定把 ${bill.billNo} 标为已支付？`)) return
-  note.value = ''
-  try {
-    await request(`/api/bills/${bill.id}/pay`, { method: 'POST' })
-    note.value = `已把 ${bill.billNo} 标为已支付。`
-    await load()
-  } catch (reason) {
-    note.value = reason.message || '标记支付失败'
-  }
+  await run(`pay-${bill.id}`, async () => {
+    try {
+      await request(`/api/bills/${bill.id}/pay`, { method: 'POST' })
+      report(`已把 ${bill.billNo} 标为已支付`)
+      await load()
+    } catch (reason) {
+      report(reason.message || '标记支付失败', 'err')
+    }
+  })
+}
+
+function editFromDetail(bill) {
+  detailDialog.value?.close()
+  entryDialog.value?.open(bill.id)
 }
 
 function openDetail(bill) {
@@ -142,7 +207,7 @@ async function download(bill, file) {
   try {
     await downloadFile(`/api/bills/${bill.id}/attachments/${file.id}`, file.originalName)
   } catch {
-    error.value = '附件下载失败，请重试。'
+    report('附件下载失败，请重试。', 'err')
   }
 }
 
@@ -157,14 +222,17 @@ function resetFilters() {
 }
 
 async function voidBill(bill) {
+  if (busyKey.value) return
   if (!window.confirm(`确定作废 ${bill.billNo}？作废后不再计入已提交合计。`)) return
-  try {
-    await request(`/api/bills/${bill.id}/void`, { method: 'POST' })
-    note.value = `已作废 ${bill.billNo}。`
-    await load()
-  } catch (err) {
-    error.value = err.message
-  }
+  await run(`void-${bill.id}`, async () => {
+    try {
+      await request(`/api/bills/${bill.id}/void`, { method: 'POST' })
+      report(`已作废 ${bill.billNo}`)
+      await load()
+    } catch (err) {
+      report(err.message || '作废失败', 'err')
+    }
+  })
 }
 
 onMounted(async () => {
@@ -194,7 +262,7 @@ watch(() => route.query.open, (id) => {
         <legend id="filter-legend">筛选</legend>
         <div class="field">
           <label for="review-month">月份</label>
-          <select id="review-month" v-model="filters.month" name="month">
+          <select id="review-month" v-model="filters.month" name="month" @change="load">
             <option value="">全部</option>
             <option v-for="month in months" :key="month.value" :value="month.value">{{ month.label }}</option>
           </select>
@@ -208,7 +276,7 @@ watch(() => route.query.open, (id) => {
         </div>
         <div class="field">
           <label for="review-status">状态</label>
-          <select id="review-status" v-model="filters.status" name="status">
+          <select id="review-status" v-model="filters.status" name="status" @change="load">
             <option v-for="item in reviewStatuses" :key="item.value" :value="item.value">{{ item.label }}</option>
           </select>
         </div>
@@ -236,17 +304,18 @@ watch(() => route.query.open, (id) => {
         </div>
         <button class="button button--primary" type="submit">查询</button>
         <button class="button" type="button" @click="resetFilters">恢复默认</button>
-        <button class="button" type="button" :disabled="!bills.length" @click="exportBillRows(bills, '审核账单', appliedMonth)">导出 CSV</button>
+        <button class="button" type="button" :disabled="!bills.length" @click="exportBillRows(bills, '审核账单', applied.month)">导出 CSV</button>
       </fieldset>
     </form>
   </search>
-  <p v-if="appliedMonth && appliedMonth === months[0]?.value" class="hint">当前仅显示本月，历史请把月份选为全部。</p>
+  <p v-if="applied.month && applied.month === months[0]?.value && !applied.from" class="hint">当前仅显示本月，历史请把月份选为全部。</p>
   <p class="lede">待审核可以通过或驳回。已通过可以标记已支付。已驳回和已支付只供查看。</p>
   <p v-if="error" class="note" role="alert">{{ error }}</p>
   <p v-if="note" class="note" role="status">{{ note }}</p>
+  <FilterSummary :echo="echo" :items="bills" scope="review" />
   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="review-caption">
     <table class="has-actions">
-      <caption id="review-caption">{{ appliedLabel }}账单</caption>
+      <caption id="review-caption">审核账单</caption>
       <thead>
         <tr>
           <th scope="col">单号</th>
@@ -254,7 +323,9 @@ watch(() => route.query.open, (id) => {
           <th scope="col">报销人</th>
           <th scope="col">部门</th>
           <th scope="col">类型</th>
-          <th scope="col">金额</th>
+          <th scope="col">实际费用</th>
+          <th scope="col">替票费用</th>
+          <th scope="col">发票号</th>
           <th scope="col">状态</th>
           <th scope="col">日期</th>
           <th scope="col">凭证</th>
@@ -263,45 +334,52 @@ watch(() => route.query.open, (id) => {
       </thead>
       <tbody>
         <tr v-if="!bills.length">
-          <td colspan="10">这一栏现在没有账单。</td>
+          <td colspan="12">这一栏现在没有账单。换个状态或月份再看看。</td>
         </tr>
         <tr v-for="bill in bills" :key="bill.id">
-          <th scope="row">{{ bill.billNo }}</th>
+          <th scope="row">
+            <span class="bill-no">
+              <span class="num">{{ bill.billNo }}</span>
+              <button class="button button--quiet" type="button" :aria-label="`复制单号 ${bill.billNo}`" @click="copyText(bill.billNo, `已复制 ${bill.billNo}`)">复制</button>
+            </span>
+          </th>
           <td>{{ bill.title }}</td>
           <td>{{ bill.applicantName }}</td>
           <td>{{ bill.department }}</td>
           <td>{{ bill.expenseType }}</td>
-          <td class="money num">{{ formatMoney(bill.amount) }}</td>
+          <td class="money num">{{ formatMoneyExact(bill.amount) }}</td>
+          <td class="money num">{{ formatMoneyOrDash(bill.substituteAmount) }}</td>
+          <td>{{ invoiceLabel(bill) }}</td>
           <td><span class="status" :class="STATUS_CLASS[bill.status]"><span aria-hidden="true">{{ STATUS_MARK[bill.status] }}</span>{{ bill.statusLabel }}</span></td>
           <td><time :datetime="bill.occurredOn">{{ formatDay(bill.occurredOn) }}</time></td>
           <td>
-            <template v-if="bill.attachments?.length">
-              <span v-for="file in bill.attachments" :key="file.id" class="attachment-download">
-                {{ file.originalName }}
-                <button class="button" type="button" @click="attachmentPreview?.openSaved(bill.id, file)">预览</button>
+            <ul v-if="bill.attachments?.length" class="file-chips">
+              <li v-for="file in bill.attachments" :key="file.id">
+                <span>{{ file.originalName }}</span>
+                <button class="button" type="button" :aria-label="`预览 ${file.originalName}`" @click="attachmentPreview?.openSaved(bill.id, file)">预览</button>
                 <button class="button" type="button" :aria-label="`下载 ${file.originalName}`" @click="download(bill, file)">下载</button>
-              </span>
-            </template>
+              </li>
+            </ul>
             <span v-else>无</span>
           </td>
           <td>
             <div class="row-actions">
               <button class="button" type="button" @click="openDetail(bill)">详情</button>
               <template v-if="canReview && bill.userId !== sessionUserId && bill.status === 'PENDING'">
-                <button class="button button--primary" type="button" @click="approve(bill)">通过</button>
-                <button class="button" type="button" @click="openReject(bill)">驳回</button>
+                <button class="button button--primary" type="button" :disabled="busyKey !== ''" @click="approve(bill)">{{ busyKey === `approve-${bill.id}` ? '处理中…' : '通过' }}</button>
+                <button class="button button--danger" type="button" :disabled="busyKey !== ''" @click="openReject(bill)">驳回</button>
               </template>
-              <button v-else-if="canPay && bill.userId !== sessionUserId && bill.status === 'APPROVED'" class="button button--primary" type="button" @click="pay(bill)">标记已支付</button>
-              <button v-if="canVoid && bill.status === 'REJECTED'" class="button" type="button" @click="voidBill(bill)">作废</button>
+              <button v-else-if="canPay && bill.userId !== sessionUserId && bill.status === 'APPROVED'" class="button button--primary" type="button" :disabled="busyKey !== ''" @click="pay(bill)">{{ busyKey === `pay-${bill.id}` ? '处理中…' : '标记已支付' }}</button>
+              <button v-if="canVoid && bill.status === 'REJECTED'" class="button button--danger" type="button" :disabled="busyKey !== ''" @click="voidBill(bill)">{{ busyKey === `void-${bill.id}` ? '处理中…' : '作废' }}</button>
             </div>
           </td>
         </tr>
       </tbody>
     </table>
   </div>
-  <dialog ref="dialog" closedby="any" aria-labelledby="reject-title">
+  <dialog ref="dialog" closedby="any" aria-labelledby="reject-title" @cancel="onRejectCancel">
     <h1 id="reject-title">驳回账单</h1>
-    <form @submit="reject">
+    <form @submit="reject" @invalid.capture.prevent="blockNativeValidity">
       <div class="field">
         <label for="reject-reason">驳回说明（必填）</label>
         <textarea id="reject-reason" v-model="rejectReason" name="reason" required maxlength="200" rows="4"
@@ -311,11 +389,12 @@ watch(() => route.query.open, (id) => {
       </div>
       <p v-if="rejectError" class="note" role="alert">{{ rejectError }}</p>
       <div class="actions">
-        <button class="button" type="button" @click="dialog?.close()">取消</button>
-        <button class="button button--primary" type="submit">驳回</button>
+        <button class="button" type="button" :disabled="rejectBusy" @click="dialog?.close()">取消</button>
+        <button class="button button--danger" type="submit" :disabled="rejectBusy">{{ rejectBusy ? '处理中…' : '确认驳回' }}</button>
       </div>
     </form>
   </dialog>
-  <BillDetailDialog ref="detailDialog" />
+  <BillDetailDialog ref="detailDialog" edit-in-place @edit="editFromDetail" />
+  <BillEntryDialog ref="entryDialog" @changed="load" />
   <AttachmentPreviewDialog ref="attachmentPreview" />
 </template>

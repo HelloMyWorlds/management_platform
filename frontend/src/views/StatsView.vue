@@ -171,6 +171,12 @@ watch(() => props.scope, () => {
           <dd>{{ compareText(stats.submittedCompare) }}</dd>
         </div>
         <div>
+          <dt>替票费用</dt>
+          <dd>{{ stats.substitute?.count || 0 }} 笔</dd>
+          <dd class="num">{{ stats.substitute?.count ? formatMoney(stats.substitute.amount) : '-' }}</dd>
+          <dd>不并入实际费用</dd>
+        </div>
+        <div>
           <dt><button type="button" @click="drill({ status: 'REJECTED' })">已驳回</button></dt>
           <dd>{{ stats.rejected.count }} 笔</dd>
           <dd class="num">{{ formatMoney(stats.rejected.amount) }}</dd>

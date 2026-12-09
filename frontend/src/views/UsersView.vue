@@ -141,7 +141,7 @@ onMounted(async () => {
           <td>{{ user.enabled === false ? '已停用' : '已启用' }}</td>
           <td>
             <span v-if="user.id === session.user?.id" class="hint">当前账号</span>
-            <button v-else class="button" type="button" :disabled="changingStatus !== null"
+            <button v-else class="button" :class="{ 'button--danger': user.enabled !== false }" type="button" :disabled="changingStatus !== null"
               :aria-label="`${user.enabled === false ? '启用' : '停用'}账号 ${user.account}`"
               @click="confirmStatus(user)">{{ user.enabled === false ? '启用' : '停用' }}</button>
           </td>

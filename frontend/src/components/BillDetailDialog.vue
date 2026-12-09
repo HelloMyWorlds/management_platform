@@ -5,7 +5,7 @@ import AttachmentPreviewDialog from './AttachmentPreviewDialog.vue'
 import { STATUS_CLASS, STATUS_MARK } from '../constants'
 import { attachLightDismiss } from '../dialog'
 import { hasPerm, session } from '../session'
-import { formatDateTime, formatDay, formatMoney } from '../format'
+import { formatDateTime, formatDay, formatMoneyExact, formatMoneyOrDash } from '../format'
 
 const dialog = ref(null)
 const detail = ref(null)
@@ -13,6 +13,10 @@ const detailError = ref('')
 const attachmentPreview = ref(null)
 const downloadError = ref('')
 let detailRequest
+defineProps({
+  editInPlace: { type: Boolean, default: false },
+})
+const emit = defineEmits(['edit'])
 const editLabel = computed(() => {
   const bill = detail.value
   if (!bill || bill.userId !== session.user?.id || !hasPerm('entry')) return ''
@@ -49,7 +53,11 @@ async function download(file) {
   }
 }
 
-defineExpose({ open })
+function close() {
+  dialog.value?.close()
+}
+
+defineExpose({ open, close })
 
 onMounted(() => attachLightDismiss(dialog.value))
 onBeforeUnmount(reset)
@@ -67,7 +75,9 @@ onBeforeUnmount(reset)
       <div><dt>部门</dt><dd>{{ detail.department }}</dd></div>
       <div><dt>类型</dt><dd>{{ detail.expenseType }}</dd></div>
       <div><dt>发生日期</dt><dd><time :datetime="detail.occurredOn">{{ formatDay(detail.occurredOn) }}</time></dd></div>
-      <div><dt>金额</dt><dd class="num">{{ formatMoney(detail.amount) }}</dd></div>
+      <div><dt>实际费用</dt><dd class="num">{{ formatMoneyExact(detail.amount) }}</dd></div>
+      <div><dt>替票费用</dt><dd class="num">{{ formatMoneyOrDash(detail.substituteAmount) }}</dd></div>
+      <div><dt>发票号码</dt><dd>{{ detail.invoiceNo || '-' }}</dd></div>
       <div><dt>支付方式</dt><dd>{{ detail.paymentMethod }}</dd></div>
       <div><dt>事由</dt><dd>{{ detail.reason }}</dd></div>
       <div>
@@ -97,7 +107,8 @@ onBeforeUnmount(reset)
     </dl>
     <p v-if="downloadError" class="note" role="alert">{{ downloadError }}</p>
     <div class="actions">
-      <router-link v-if="editLabel" class="button button--primary" :to="`/entry/${detail.id}`" @click="dialog?.close()">{{ editLabel }}</router-link>
+      <button v-if="editLabel && editInPlace" class="button button--primary" type="button" @click="emit('edit', detail)">{{ editLabel }}</button>
+      <router-link v-else-if="editLabel" class="button button--primary" :to="`/entry/${detail.id}`" @click="dialog?.close()">{{ editLabel }}</router-link>
       <button class="button" type="button" data-close-detail autofocus @click="dialog?.close()">关闭</button>
     </div>
   </dialog>

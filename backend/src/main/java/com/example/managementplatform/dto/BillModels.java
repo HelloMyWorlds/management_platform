@@ -23,8 +23,11 @@ public final class BillModels {
             @NotNull(message = "请填写金额") @DecimalMin(value = "0.01", message = "金额至少为 0.01 元")
             @Digits(integer = 10, fraction = 2, message = "金额最多保留两位小数") BigDecimal amount,
             @NotBlank(message = "请选择支付方式") String paymentMethod,
-            @NotBlank(message = "请填写事由")             @Size(max = 200, message = "事由不能超过 200 个字") String reason,
+            @NotBlank(message = "请填写事由") @Size(max = 200, message = "事由不能超过 200 个字") String reason,
             @Size(max = 200, message = "超标说明不能超过 200 个字") String overageNote,
+            @Size(max = 40, message = "发票号码不能超过 40 个字") String invoiceNo,
+            @DecimalMin(value = "0.01", message = "替票费用至少为 0.01 元")
+            @Digits(integer = 10, fraction = 2, message = "替票费用最多保留两位小数") BigDecimal substituteAmount,
             boolean submit) {
     }
 
@@ -56,6 +59,8 @@ public final class BillModels {
             String payerName,
             String overageNote,
             Integer approvalLevel,
+            String invoiceNo,
+            BigDecimal substituteAmount,
             List<AttachmentView> attachments) {
     }
 

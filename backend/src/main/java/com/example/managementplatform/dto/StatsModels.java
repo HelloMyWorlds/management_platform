@@ -50,6 +50,7 @@ public final class StatsModels {
             List<TrendPoint> trend,
             DimensionGroups dimensions,
             List<AgingBucket> aging,
-            List<DimensionItem> payments) {
+            List<DimensionItem> payments,
+            MoneyCount substitute) {
     }
 }
